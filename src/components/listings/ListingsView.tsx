@@ -1,0 +1,156 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Filter, Search, X } from "lucide-react";
+import { FilterPanel } from "@/components/listings/FilterPanel";
+import { ListingCard } from "@/components/listings/ListingCard";
+import { CompareBar } from "@/components/listings/CompareBar";
+import { Button, EmptyState, Input, Modal, Skeleton } from "@/components/ui";
+import { getListings, type ListingFilters } from "@/lib/api";
+import { serializeListingFilters } from "@/lib/listing-filters";
+import type { Listing } from "@/types";
+
+export function ListingsView({ initialFilters }: { initialFilters: ListingFilters }) {
+  const router = useRouter();
+  const [filters, setFilters] = useState(initialFilters);
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchText, setSearchText] = useState(initialFilters.q ?? "");
+
+  const applyFilters = useCallback((updates: ListingFilters) => {
+    setLoading(true);
+    const next = { ...filters, ...updates };
+    setFilters(next);
+    const query = serializeListingFilters(next);
+    router.replace(query ? `/listings?${query}` : "/listings", { scroll: false });
+  }, [filters, router]);
+
+  const clearFilters = useCallback(() => {
+    setLoading(true);
+    setFilters({});
+    setSearchText("");
+    router.replace("/listings", { scroll: false });
+  }, [router]);
+
+  useEffect(() => {
+    let active = true;
+    const timeout = window.setTimeout(() => {
+      getListings(filters).then((result) => {
+        if (active) {
+          setListings(result);
+          setLoading(false);
+        }
+      });
+    }, 280);
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
+  }, [filters]);
+
+  const activeFilters = useMemo(
+    () =>
+      Number(Boolean(filters.street)) +
+      Number(Boolean(filters.type)) +
+      Number(Boolean(filters.minPrice !== undefined || filters.maxPrice !== undefined)) +
+      (filters.facilities?.length ?? 0) +
+      Number(Boolean(filters.roomSharing)) +
+      (filters.safety?.length ?? 0) +
+      Number(Boolean(filters.availableOnly)),
+    [filters],
+  );
+
+  const filterPanel = (
+    <FilterPanel
+      filters={filters}
+      onChange={applyFilters}
+      onClear={clearFilters}
+    />
+  );
+
+  return (
+    <main className="content-container listings-page">
+      <div className="page-heading-row">
+        <div>
+          <p className="eyebrow">Find your place near campus</p>
+          <h1>Browse listings</h1>
+          <p className="page-intro">Student-friendly places around NCF, all in one place.</p>
+        </div>
+      </div>
+      <div className="listings-search-row">
+        <form
+          className="listings-search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            applyFilters({ q: searchText.trim() || undefined });
+          }}
+        >
+          <Search size={19} aria-hidden="true" />
+          <Input
+            id="listing-search"
+            label="Search by name or street"
+            className="search-input"
+            placeholder="Try “Peñafrancia”"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+          />
+          {searchText && (
+            <button type="button" className="icon-button" aria-label="Clear search" onClick={() => {
+              setSearchText("");
+              applyFilters({ q: undefined });
+            }}>
+              <X size={16} />
+            </button>
+          )}
+          <Button type="submit" className="search-submit">Search</Button>
+        </form>
+        <Button
+          variant="outline"
+          className="mobile-filter-trigger"
+          onClick={() => setFiltersOpen(true)}
+        >
+          <Filter size={17} /> Filters {activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
+        </Button>
+      </div>
+      <div className="listings-layout">
+        <aside className="desktop-filter card">{filterPanel}</aside>
+        <section className="listing-results" aria-live="polite">
+          <div className="results-heading">
+            <h2>{loading ? "Finding places…" : `${listings.length} places near NCF`}</h2>
+            <span>Sorted by closest to NCF</span>
+          </div>
+          {loading ? (
+            <div className="listing-grid">
+              {Array.from({ length: 3 }, (_, index) => (
+                <div className="skeleton-card card" key={index}>
+                  <Skeleton className="skeleton-photo" />
+                  <Skeleton className="skeleton-line" />
+                  <Skeleton className="skeleton-line short" />
+                </div>
+              ))}
+            </div>
+          ) : listings.length ? (
+            <div className="listing-grid">
+              {listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+            </div>
+          ) : (
+            <EmptyState
+              title="No matching listings found"
+              description="Try changing a filter or clearing them to see more places."
+              action={<Button variant="outline" onClick={clearFilters}>Clear filters</Button>}
+            />
+          )}
+        </section>
+      </div>
+      {filtersOpen && (
+        <Modal title="Filters" onClose={() => setFiltersOpen(false)}>
+          <div className="mobile-filter-panel">{filterPanel}</div>
+          <Button className="filter-done" onClick={() => setFiltersOpen(false)}>Show results</Button>
+        </Modal>
+      )}
+      <CompareBar />
+    </main>
+  );
+}
