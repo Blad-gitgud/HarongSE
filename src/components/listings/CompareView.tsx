@@ -82,7 +82,7 @@ export function CompareView() {
                 <div className="comparison-value"><StarRating rating={listing.rating} count={listing.ratingCount} /></div>
                 <div className="comparison-value">{listing.type}</div>
                 <div className="comparison-value">{listing.street}</div>
-                <div className="comparison-value">{listing.roomSharing}</div>
+                <div className="comparison-value">{listing.roomSharing.join(", ")}</div>
                 <div className="comparison-value">{listing.facilities.join(", ")}</div>
                 <div className="comparison-value">{listing.safety.length ? listing.safety.join(", ") : "Not declared"}</div>
                 <div className="comparison-value">{listing.contact}</div>

@@ -4,9 +4,10 @@ import { RotateCcw } from "lucide-react";
 import { useAppState } from "@/components/ui/AppState";
 import { useToast } from "@/components/ui";
 import type { UserRole } from "@/types";
+import { getDemoAccounts } from "@/lib/api";
 
 export function DemoBar() {
-  const { role, setRole, resetDemo } = useAppState();
+  const { role, user, setRole, setUser, resetDemo } = useAppState();
   const showToast = useToast();
 
   return (
@@ -29,6 +30,22 @@ export function DemoBar() {
             <option value="owner">Owner</option>
             <option value="admin">Admin</option>
           </select>
+          {role === "owner" && (
+            <>
+              <label htmlFor="demo-owner">Account</label>
+              <select
+                id="demo-owner"
+                className="role-select"
+                aria-label="Owner demo account"
+                value={user.id}
+                onChange={(event) => setUser(event.target.value)}
+              >
+                {getDemoAccounts("owner").map((account) => (
+                  <option value={account.id} key={account.id}>{account.name}</option>
+                ))}
+              </select>
+            </>
+          )}
           <button className="reset-button" type="button" onClick={resetDemo}>
             <RotateCcw size={14} aria-hidden="true" />
             Reset demo data

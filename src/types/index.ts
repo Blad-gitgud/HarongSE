@@ -5,6 +5,7 @@ export interface User {
   name: string;
   email: string;
   role: UserRole;
+  createdAt?: string;
 }
 
 export type ListingType = "Boarding house" | "Dormitory" | "Room" | "Bed space";
@@ -33,7 +34,7 @@ export interface Listing {
   type: ListingType;
   street: Street;
   price: number;
-  roomSharing: RoomSharing;
+  roomSharing: RoomSharing[];
   facilities: Facility[];
   safety: DeclaredSafety[];
   vacancy: Vacancy;
@@ -43,35 +44,59 @@ export interface Listing {
   lng: number;
   contact: string;
   hidden?: boolean;
+  hiddenReason?: string;
 }
 
 export interface RoommateListing {
   id: string;
   userId: string;
   headline: string;
-  preferredArea: Street[];
+  about: string;
+  year: string;
+  course: string;
+  preferredStreets: Street[];
   budgetMin: number;
   budgetMax: number;
-  moveInDate: string;
-  bio: string;
+  linkedListingId?: string;
+  contactMethod: string;
+  contactDetail: string;
+  createdAt: string;
 }
+
+export type HabitScore = 1 | 2 | 3 | 4 | 5;
 
 export interface PreferenceProfile {
   userId: string;
-  budgetMin: number;
-  budgetMax: number;
-  preferredStreets: Street[];
-  preferredRoomSharing: RoomSharing[];
-  requiredFacilities: Facility[];
+  cleanliness: HabitScore;
+  noise: HabitScore;
+  privacy: HabitScore;
+  lifestyle: HabitScore;
+  belongings: HabitScore;
 }
 
 export interface Review {
   id: string;
   listingId: string;
+  userId?: string;
   author: string;
   rating: number;
   comment: string;
   createdAt: string;
+}
+
+export interface MatchCandidate {
+  listing: RoommateListing;
+  profile: PreferenceProfile;
+  user: User;
+}
+
+export type MatchLabel = "Closest" | "Good" | "Fair";
+
+export interface RankedMatch {
+  candidate: MatchCandidate;
+  score: number;
+  label: MatchLabel;
+  sharedHabits: string[];
 }
 
 export interface Message {
@@ -85,9 +110,13 @@ export interface Message {
 
 export interface Report {
   id: string;
-  listingId: string;
-  reporterId: string;
-  reason: string;
+  targetType: "listing" | "roommate";
+  targetId: string;
+  listingId?: string;
+  reporterId?: string;
+  source: "user" | "system";
+  reason: string[];
+  status: "open" | "reviewed";
   details: string;
   createdAt: string;
 }

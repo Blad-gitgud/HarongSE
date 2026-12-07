@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, MapPin, MessageCircle, Scale, Star } from "lucide-react";
-import { Banner, Button, Chip, PhotoPlaceholder, StarRating, VacancyChip, useToast } from "@/components/ui";
-import { distanceInKm } from "@/lib/api";
+import { Banner, Button, Chip, Modal, PhotoPlaceholder, StarRating, VacancyChip, useToast } from "@/components/ui";
+import { useAppState } from "@/components/ui/AppState";
+import { ReportModal } from "@/components/listings/ReportModal";
+import { distanceInKm, getListing, getReviews, saveReview } from "@/lib/api";
 import type { Listing, Review } from "@/types";
 
 export function ListingDetails({
@@ -14,11 +17,21 @@ export function ListingDetails({
   reviews: Review[];
 }) {
   const showToast = useToast();
-  const distance = distanceInKm(listing.lat, listing.lng);
-  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${listing.lat},${listing.lng}`;
+  const { user, role } = useAppState();
+  const [currentListing, setCurrentListing] = useState(listing);
+  const [currentReviews, setCurrentReviews] = useState(reviews);
+  const [ratingModal, setRatingModal] = useState(false);
+  const [reportModal, setReportModal] = useState(false);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [savingRating, setSavingRating] = useState(false);
+
+  const distance = distanceInKm(currentListing.lat, currentListing.lng);
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${currentListing.lat},${currentListing.lng}`;
+  const ownReview = currentReviews.find((review) => review.userId === user.id);
+  const canRate = role === "student" && currentListing.ownerId !== user.id;
   const actions = [
     { label: "Message owner", icon: MessageCircle },
-    { label: "Rate this place", icon: Star },
   ];
 
   return (
@@ -33,29 +46,29 @@ export function ListingDetails({
           </div>
           <div className="detail-title-row">
             <div>
-              <p className="eyebrow">{listing.type}</p>
-              <h1>{listing.name}</h1>
+              <p className="eyebrow">{currentListing.type}</p>
+              <h1>{currentListing.name}</h1>
               <div className="detail-meta">
-                <Chip><MapPin size={14} />{listing.street}</Chip>
-                <StarRating rating={listing.rating} count={listing.ratingCount} />
-                <VacancyChip vacancy={listing.vacancy} />
+                <Chip><MapPin size={14} />{currentListing.street}</Chip>
+                <StarRating rating={currentListing.rating} count={currentListing.ratingCount} />
+                <VacancyChip vacancy={currentListing.vacancy} />
               </div>
             </div>
-            <p className="detail-price">₱{listing.price.toLocaleString()}<span>/ month</span></p>
+            <p className="detail-price">₱{currentListing.price.toLocaleString()}<span>/ month</span></p>
           </div>
-          <p className="detail-description">{listing.description}</p>
+          <p className="detail-description">{currentListing.description}</p>
           <Banner>
             Details are declared by the poster. Confirm them and meet in a safe place before paying a deposit.
           </Banner>
           <section className="detail-section">
             <h2>Place details</h2>
             <dl className="details-table">
-              <div><dt>Type</dt><dd>{listing.type}</dd></div>
-              <div><dt>Street</dt><dd>{listing.street}</dd></div>
-              <div><dt>Room-sharing</dt><dd>{listing.roomSharing}</dd></div>
-              <div><dt>Facilities</dt><dd>{listing.facilities.join(", ")}</dd></div>
-              <div><dt>Safety (declared)</dt><dd>{listing.safety.length ? listing.safety.join(", ") : "Not declared"}</dd></div>
-              <div><dt>Contact</dt><dd>{listing.contact}</dd></div>
+              <div><dt>Type</dt><dd>{currentListing.type}</dd></div>
+              <div><dt>Street</dt><dd>{currentListing.street}</dd></div>
+              <div><dt>Room-sharing</dt><dd>{currentListing.roomSharing.join(", ")}</dd></div>
+              <div><dt>Facilities</dt><dd>{currentListing.facilities.join(", ")}</dd></div>
+              <div><dt>Safety (declared)</dt><dd>{currentListing.safety.length ? currentListing.safety.join(", ") : "Not declared"}</dd></div>
+              <div><dt>Contact</dt><dd>{currentListing.contact}</dd></div>
             </dl>
           </section>
           <section className="distance-card">
@@ -71,10 +84,10 @@ export function ListingDetails({
           <section className="detail-section reviews-section">
             <div className="reviews-heading">
               <div><h2>Recent ratings</h2><p>Sample feedback from demo users</p></div>
-              <StarRating rating={listing.rating} count={listing.ratingCount} />
+              <StarRating rating={currentListing.rating} count={currentListing.ratingCount} />
             </div>
             <div className="review-grid">
-              {reviews.slice(0, 3).map((review) => (
+              {currentReviews.slice(0, 3).map((review) => (
                 <article className="review-card" key={review.id}>
                   <div className="review-top"><strong>{review.author}</strong><StarRating rating={review.rating} /></div>
                   <p>{review.comment}</p>
@@ -91,9 +104,14 @@ export function ListingDetails({
               <Icon size={17} /> {label}
             </Button>
           ))}
-          <Button variant="outline" onClick={() => showToast("Coming soon in this demo.")}>
-            Report this listing
+          <Button disabled={!canRate} variant="outline" onClick={() => {
+            setRating(ownReview?.rating ?? 5);
+            setComment(ownReview?.comment ?? "");
+            setRatingModal(true);
+          }}>
+            <Star size={17} /> {ownReview ? "Update your rating" : "Rate this place"}
           </Button>
+          <Button disabled={role !== "student"} variant="outline" onClick={() => setReportModal(true)}>Report this listing</Button>
           <Button variant="ghost" onClick={() => showToast("Coming soon in this demo.")}>
             <Scale size={17} />
             Add to compare
@@ -101,6 +119,46 @@ export function ListingDetails({
           <p className="safe-note">Never send a deposit before verifying the place and meeting safely.</p>
         </aside>
       </div>
+      {ratingModal && (
+        <Modal title={ownReview ? "Update your rating" : "Rate this place"} onClose={() => setRatingModal(false)}>
+          <form className="rating-form" onSubmit={async (event) => {
+            event.preventDefault();
+            setSavingRating(true);
+            try {
+              await saveReview(currentListing.id, user, rating, comment);
+              const [updatedListing, updatedReviews] = await Promise.all([
+                getListing(currentListing.id),
+                getReviews(currentListing.id),
+              ]);
+              if (!updatedListing) throw new Error("This listing is not available.");
+              setCurrentListing(updatedListing);
+              setCurrentReviews(updatedReviews);
+              setRatingModal(false);
+              showToast("Your rating was saved.");
+            } catch (error) {
+              showToast(error instanceof Error ? error.message : "Unable to save your rating.");
+            } finally {
+              setSavingRating(false);
+            }
+          }}>
+            <fieldset className="rating-choice">
+              <legend>Your rating</legend>
+              <div className="rating-stars">
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <label key={value} aria-label={`${value} star${value === 1 ? "" : "s"}`}>
+                    <input type="radio" name="rating" value={value} checked={rating === value} onChange={() => setRating(value)} />
+                    <span aria-hidden="true">{value <= rating ? "★" : "☆"}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label className="field-label" htmlFor="rating-comment">Optional comment</label>
+            <textarea id="rating-comment" className="text-input textarea-input" rows={3} maxLength={500} value={comment} onChange={(event) => setComment(event.target.value)} />
+            <div className="modal-actions"><Button type="button" variant="outline" onClick={() => setRatingModal(false)}>Cancel</Button><Button disabled={savingRating}>{savingRating ? "Saving…" : "Save rating"}</Button></div>
+          </form>
+        </Modal>
+      )}
+      {reportModal && <ReportModal targetType="listing" targetId={currentListing.id} listingId={currentListing.id} onClose={() => setReportModal(false)} />}
     </main>
   );
 }

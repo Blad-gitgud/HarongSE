@@ -12,9 +12,11 @@ import { USERS } from "@/data/demo";
 import {
   loadCompareIds,
   loadRole,
+  loadUserId,
   resetDemoData,
   saveCompareIds,
   saveRole,
+  saveUserId,
 } from "@/lib/storage";
 import type { User, UserRole } from "@/types";
 import { useToast } from "@/components/ui";
@@ -24,6 +26,7 @@ interface AppStateValue {
   user: User;
   compareIds: string[];
   setRole: (role: UserRole) => void;
+  setUser: (userId: string) => void;
   toggleCompare: (listingId: string) => void;
   removeCompare: (listingId: string) => void;
   resetDemo: () => void;
@@ -31,6 +34,11 @@ interface AppStateValue {
 
 const AppStateContext = createContext<AppStateValue | null>(null);
 const EMPTY_COMPARE_IDS: string[] = [];
+const DEFAULT_USER_BY_ROLE: Record<UserRole, string> = {
+  student: "charlie",
+  owner: "tim",
+  admin: "ava",
+};
 
 const listeners = new Set<() => void>();
 
@@ -50,17 +58,37 @@ function notifyStorageChange() {
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const showToast = useToast();
   const role = useSyncExternalStore<UserRole>(subscribe, loadRole, () => "student");
+  const savedUserId = useSyncExternalStore<string>(subscribe, loadUserId, () => "charlie");
   const compareIds = useSyncExternalStore<string[]>(subscribe, loadCompareIds, () => EMPTY_COMPARE_IDS);
 
   const setRole = useCallback((nextRole: UserRole) => {
-    saveRole(nextRole);
+    const userId = DEFAULT_USER_BY_ROLE[nextRole];
+    if (!saveRole(nextRole) || !saveUserId(userId)) {
+      showToast("Could not save the selected demo role.");
+      return;
+    }
     notifyStorageChange();
-  }, []);
+  }, [showToast]);
+
+  const setUser = useCallback((userId: string) => {
+    const nextUser = USERS.find((sampleUser) => sampleUser.id === userId);
+    if (!nextUser || nextUser.role !== role) {
+      throw new Error("Choose a demo account that matches the selected role.");
+    }
+    if (!saveUserId(userId)) {
+      showToast("Could not save the selected demo account.");
+      return;
+    }
+    notifyStorageChange();
+  }, [role, showToast]);
 
   const toggleCompare = useCallback((listingId: string) => {
     const current = loadCompareIds();
     if (current.includes(listingId)) {
-      saveCompareIds(current.filter((id) => id !== listingId));
+      if (!saveCompareIds(current.filter((id) => id !== listingId))) {
+        showToast("Could not save your compare selection.");
+        return;
+      }
       notifyStorageChange();
       return;
     }
@@ -68,25 +96,37 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       showToast("You can compare up to 3 places at a time.");
       return;
     }
-    saveCompareIds([...current, listingId]);
+    if (!saveCompareIds([...current, listingId])) {
+      showToast("Could not save your compare selection.");
+      return;
+    }
     notifyStorageChange();
   }, [showToast]);
 
   const removeCompare = useCallback((listingId: string) => {
-    saveCompareIds(loadCompareIds().filter((id) => id !== listingId));
+    if (!saveCompareIds(loadCompareIds().filter((id) => id !== listingId))) {
+      showToast("Could not save your compare selection.");
+      return;
+    }
     notifyStorageChange();
-  }, []);
+  }, [showToast]);
 
   const resetDemo = useCallback(() => {
-    resetDemoData();
+    if (!resetDemoData()) {
+      showToast("Could not reset the demo data.");
+      return;
+    }
     notifyStorageChange();
     showToast("Demo data reset to the sample defaults.");
   }, [showToast]);
 
-  const user = USERS.find((sampleUser) => sampleUser.role === role) ?? USERS[0];
+  const user =
+    USERS.find((sampleUser) => sampleUser.id === savedUserId && sampleUser.role === role) ??
+    USERS.find((sampleUser) => sampleUser.id === DEFAULT_USER_BY_ROLE[role]) ??
+    USERS[0];
   const value = useMemo(
-    () => ({ role, user, compareIds, setRole, toggleCompare, removeCompare, resetDemo }),
-    [role, user, compareIds, setRole, toggleCompare, removeCompare, resetDemo],
+    () => ({ role, user, compareIds, setRole, setUser, toggleCompare, removeCompare, resetDemo }),
+    [role, user, compareIds, setRole, setUser, toggleCompare, removeCompare, resetDemo],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

@@ -8,7 +8,7 @@ import { useToast } from "@/components/ui";
 
 const STUDENT_ITEMS = [
   { label: "Browse", href: "/listings", icon: House },
-  { label: "Roommates", href: null, icon: Users },
+  { label: "Roommates", href: "/roommates", icon: Users },
   { label: "Messages", href: null, icon: Mail },
   { label: "Profile", href: null, icon: UserRound },
 ];
