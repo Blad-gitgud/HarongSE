@@ -9,6 +9,7 @@ import { Button, Card, Checkbox, EmptyState, Input, Skeleton, useToast } from "@
 import { useAppState } from "@/components/ui/AppState";
 import { distanceInKm, getOwnerListings, saveListing } from "@/lib/api";
 import { DECLARED_SAFETY, FACILITIES, LISTING_TYPES, ROOM_SHARING, STREETS, STREET_COORDINATES } from "@/lib/constants";
+import { LocationPicker } from "@/components/dashboard/LocationPicker";
 import type { DeclaredSafety, Facility, Listing, ListingType, RoomSharing, Street, Vacancy } from "@/types";
 
 type ListingDraft = {
@@ -49,6 +50,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<ListingErrors>({});
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [position, setPosition] = useState(STREET_COORDINATES[EMPTY_DRAFT.street]);
 
   useEffect(() => {
     let active = true;
@@ -60,6 +62,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
           setExistingListing(null);
         } else if (found) {
           setExistingListing(found);
+          setPosition({ lat: found.lat, lng: found.lng });
           setDraft({
             name: found.name,
             description: found.description,
@@ -124,7 +127,6 @@ export function ListingForm({ listingId }: { listingId?: string }) {
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
-    const coordinates = STREET_COORDINATES[draft.street];
     const listing: Listing = {
       id: existingListing?.id ?? `listing-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`,
       ownerId: user.id,
@@ -139,8 +141,8 @@ export function ListingForm({ listingId }: { listingId?: string }) {
       vacancy: draft.vacancy,
       rating: existingListing?.rating ?? 0,
       ratingCount: existingListing?.ratingCount ?? 0,
-      lat: coordinates.lat,
-      lng: coordinates.lng,
+      lat: position.lat,
+      lng: position.lng,
       contact: draft.contact.trim(),
       hidden: existingListing?.hidden,
       hiddenReason: existingListing?.hiddenReason,
@@ -158,8 +160,6 @@ export function ListingForm({ listingId }: { listingId?: string }) {
       setSaving(false);
     }
   };
-
-  const coordinates = STREET_COORDINATES[draft.street];
 
   return (
     <main className="content-container dashboard-page listing-form-page">
@@ -216,7 +216,15 @@ export function ListingForm({ listingId }: { listingId?: string }) {
             <legend>Street</legend>
             <div className="option-chips">{STREETS.map((street) => (
               <label className={`radio-chip ${draft.street === street ? "selected" : ""}`} key={street}>
-                <input type="radio" name="listing-street" checked={draft.street === street} onChange={() => update("street", street)} />
+                <input
+                  type="radio"
+                  name="listing-street"
+                  checked={draft.street === street}
+                  onChange={() => {
+                    update("street", street);
+                    setPosition(STREET_COORDINATES[street]);
+                  }}
+                />
                 <span>{street}</span>
               </label>
             ))}</div>
@@ -244,8 +252,13 @@ export function ListingForm({ listingId }: { listingId?: string }) {
           </div>
         </div>
         {photoPreview && <Image className="listing-photo-preview" src={photoPreview} alt="Selected photo preview" width={1000} height={600} unoptimized />}
-        <div className="coordinate-note">
-          Approximate location near {draft.street}: {Math.round(distanceInKm(coordinates.lat, coordinates.lng) * 1000)} m from NCF.
+        <div className="form-field form-span">
+          <label className="field-label">Pin the approximate location</label>
+          <p className="muted-copy">Drag the pin or click the map to move it. This is an approximate demo location.</p>
+          <LocationPicker value={position} onChange={setPosition} />
+          <div className="coordinate-note">
+            {Math.round(distanceInKm(position.lat, position.lng) * 1000)} m from NCF.
+          </div>
         </div>
         <div className="form-actions"><Button disabled={saving} onClick={publish}>{saving ? "Publishing…" : "Publish listing"}</Button></div>
       </Card>

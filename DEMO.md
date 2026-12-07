@@ -1,0 +1,42 @@
+# HARONG class demo scenarios
+
+All people, listings, prices, ratings, conversations, and reports are fictional. Use the DemoBar account picker to switch identities as needed.
+
+## 1. Find a place
+
+1. Select **Student → Charlie** in the DemoBar.
+2. Open **Browse** and search for a street or listing name.
+3. Set filters and try the **Map** view. Select a pin to open directions or listing details.
+4. Open a listing, review the declared-details safety banner and recent ratings, then add places to compare.
+5. Open **Compare** from the sticky bar.
+
+## 2. Find a roommate
+
+1. As Charlie, open **Roommates → My preferences**.
+2. Choose the five living-habit selectors and save.
+3. Open **My matches**, compare the qualitative labels and shared habits, then open a roommate listing.
+4. Use **Wants to see** to visit an optional linked housing listing.
+
+## 3. Owner posts and manages a listing
+
+1. Switch to **Owner → Tim** and open **My listings**.
+2. Select **Create a listing**, complete the required details, choose a street, and move the map pin.
+3. Publish, edit the listing, and update its vacancy from the dashboard.
+4. Switch to **Student → Charlie** to see it in Browse.
+5. Return as Tim and remove the listing when finished. To demonstrate automatic review flags, include a phrase such as “pay first” in a listing name.
+
+## 4. Moderation
+
+1. As Charlie, open a listing and submit a report, or send a message from a listing and report that message.
+2. Switch to **Admin → Ava**, open the **Review queue**, and review the report details.
+3. Add a moderation note and hide the listing. Check **Hidden listings** and the moderation log.
+4. Switch to the listing's owner to see the hidden notice, then return to Ava and restore the listing.
+
+## Limitations
+
+- The native Android app is not built; this responsive web app stands in for the demo.
+- Email is simulated. No confirmation or reset emails are sent.
+- Sample data is fictional; registration, messages, reports, and changes remain local to the browser.
+- There is no backend, database, real authentication, or production account security.
+- The interactive map needs internet access to load OpenStreetMap tiles. If tiles fail, the listing map shows an approximate local scatter instead.
+- Analytics exports are aggregated, suppress groups under five listings, and contain no names, contacts, or messages.

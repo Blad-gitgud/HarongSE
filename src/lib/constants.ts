@@ -8,6 +8,7 @@ import type {
 
 // TODO: replace with the exact campus coordinates.
 export const NCF_LOCATION = { lat: 13.6218, lng: 123.1948 };
+export const NCF_EMAIL_DOMAIN = "@gbox.ncf.edu.ph";
 
 export const STREETS: Street[] = [
   "Peñafrancia Ave",

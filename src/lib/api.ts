@@ -60,11 +60,131 @@ export function getDemoAccounts(role: User["role"]): User[] {
     owner: ["tim", "rosa", "mang-nel"],
     admin: ["ava"],
   };
-  return getDemoUsers().filter((user) => demoIds[role].includes(user.id));
+  const users = getDemoUsers();
+  const fallbackId = users.find((user) => user.role === role)?.id;
+  return users.filter((user) =>
+    user.role === role &&
+    (demoIds[role].includes(user.id) ||
+      !USERS.some((sample) => sample.id === user.id) ||
+      user.id === fallbackId));
 }
 
 export function getDemoUsers(): User[] {
   return loadCollection(DEMO_STORAGE_KEYS.accounts, USERS);
+}
+
+export async function createDemoAccount(
+  name: string,
+  email: string,
+  role: Exclude<User["role"], "admin">,
+): Promise<User> {
+  await Promise.resolve();
+  const normalizedEmail = email.trim().toLocaleLowerCase();
+  if (getDemoUsers().some((user) => user.email.toLocaleLowerCase() === normalizedEmail)) {
+    throw new Error("An account already uses this email address.");
+  }
+  if (role === "student" && !normalizedEmail.endsWith("@gbox.ncf.edu.ph")) {
+    throw new Error("Students need an NCF school email address.");
+  }
+  const user: User = {
+    id: createId("account"),
+    name: name.trim(),
+    email: normalizedEmail,
+    role,
+    confirmed: false,
+    createdAt: new Date().toISOString(),
+  };
+  persistCollection(DEMO_STORAGE_KEYS.accounts, [...getDemoUsers(), user]);
+  notifyDemoStateChanged();
+  return user;
+}
+
+export async function activateDemoAccount(email: string): Promise<User> {
+  await Promise.resolve();
+  const users = getDemoUsers();
+  const target = users.find((user) => user.email.toLocaleLowerCase() === email.toLocaleLowerCase());
+  if (!target) throw new Error("The demo account could not be found.");
+  const active = { ...target, confirmed: true };
+  persistCollection(
+    DEMO_STORAGE_KEYS.accounts,
+    users.map((user) => user.id === active.id ? active : user),
+  );
+  notifyDemoStateChanged();
+  return active;
+}
+
+export async function updateDemoProfile(
+  userId: string,
+  updates: Pick<User, "name" | "contact">,
+): Promise<User> {
+  await Promise.resolve();
+  const users = getDemoUsers();
+  const current = users.find((user) => user.id === userId);
+  if (!current) throw new Error("This demo profile could not be found.");
+  const updated = { ...current, name: updates.name.trim(), contact: updates.contact?.trim() ?? "" };
+  persistCollection(
+    DEMO_STORAGE_KEYS.accounts,
+    users.map((user) => user.id === userId ? updated : user),
+  );
+  notifyDemoStateChanged();
+  return updated;
+}
+
+export async function deleteDemoUserData(userId: string): Promise<void> {
+  await Promise.resolve();
+  const users = getDemoUsers();
+  if (!users.some((user) => user.id === userId)) {
+    throw new Error("This demo account could not be found.");
+  }
+  const listings = loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS);
+  const removedListingIds = new Set(
+    listings.filter((listing) => listing.ownerId === userId).map((listing) => listing.id),
+  );
+  const threads = loadCollection(DEMO_STORAGE_KEYS.threads, MESSAGE_THREADS);
+  const removedThreadIds = new Set(
+    threads
+      .filter((thread) => thread.studentId === userId || thread.ownerId === userId)
+      .map((thread) => thread.id),
+  );
+
+  persistCollection(DEMO_STORAGE_KEYS.accounts, users.filter((user) => user.id !== userId));
+  persistCollection(
+    DEMO_STORAGE_KEYS.listings,
+    listings.filter((listing) => listing.ownerId !== userId),
+  );
+  persistCollection(
+    DEMO_STORAGE_KEYS.roommateListings,
+    loadCollection(DEMO_STORAGE_KEYS.roommateListings, ROOMMATE_LISTINGS)
+      .filter((listing) => listing.userId !== userId),
+  );
+  persistCollection(
+    DEMO_STORAGE_KEYS.preferences,
+    loadCollection(DEMO_STORAGE_KEYS.preferences, PREFERENCE_PROFILES)
+      .filter((profile) => profile.userId !== userId),
+  );
+  persistCollection(
+    DEMO_STORAGE_KEYS.reviews,
+    loadCollection(DEMO_STORAGE_KEYS.reviews, REVIEWS)
+      .filter((review) => review.userId !== userId && !removedListingIds.has(review.listingId)),
+  );
+  persistCollection(
+    DEMO_STORAGE_KEYS.threads,
+    threads.filter((thread) => !removedThreadIds.has(thread.id)),
+  );
+  persistCollection(
+    DEMO_STORAGE_KEYS.messages,
+    loadCollection(DEMO_STORAGE_KEYS.messages, MESSAGES)
+      .filter((message) => !removedThreadIds.has(message.threadId)),
+  );
+  persistCollection(
+    DEMO_STORAGE_KEYS.compare,
+    loadCollection<string>(DEMO_STORAGE_KEYS.compare, []).filter((id) => !removedListingIds.has(id)),
+  );
+  notifyDemoStateChanged();
+}
+
+export function getDemoUserByEmail(email: string): User | null {
+  return getDemoUsers().find((user) => user.email.toLocaleLowerCase() === email.trim().toLocaleLowerCase()) ?? null;
 }
 
 function loadCollection<T>(key: string, fallback: T[]): T[] {

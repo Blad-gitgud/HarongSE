@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Filter, Search, X } from "lucide-react";
+import { Filter, List, Map as MapIcon, Search, X } from "lucide-react";
 import { FilterPanel } from "@/components/listings/FilterPanel";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { CompareBar } from "@/components/listings/CompareBar";
+import { ListingMap } from "@/components/listings/ListingMap";
 import { Button, EmptyState, Input, Modal, Skeleton } from "@/components/ui";
 import { getListings, type ListingFilters } from "@/lib/api";
 import { serializeListingFilters } from "@/lib/listing-filters";
@@ -18,6 +19,7 @@ export function ListingsView({ initialFilters }: { initialFilters: ListingFilter
   const [loading, setLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchText, setSearchText] = useState(initialFilters.q ?? "");
+  const [view, setView] = useState<"list" | "map">("list");
 
   const applyFilters = useCallback((updates: ListingFilters) => {
     setLoading(true);
@@ -114,12 +116,28 @@ export function ListingsView({ initialFilters }: { initialFilters: ListingFilter
           <Filter size={17} /> Filters {activeFilters > 0 && <span className="filter-count">{activeFilters}</span>}
         </Button>
       </div>
+      <div className="listing-view-toggle" role="group" aria-label="Listing view">
+        <Button
+          variant={view === "list" ? "primary" : "outline"}
+          aria-pressed={view === "list"}
+          onClick={() => setView("list")}
+        >
+          <List size={17} /> List
+        </Button>
+        <Button
+          variant={view === "map" ? "primary" : "outline"}
+          aria-pressed={view === "map"}
+          onClick={() => setView("map")}
+        >
+          <MapIcon size={17} /> Map
+        </Button>
+      </div>
       <div className="listings-layout">
         <aside className="desktop-filter card">{filterPanel}</aside>
         <section className="listing-results" aria-live="polite">
           <div className="results-heading">
             <h2>{loading ? "Finding places…" : `${listings.length} places near NCF`}</h2>
-            <span>Sorted by closest to NCF</span>
+            <span>{view === "list" ? "Sorted by closest to NCF" : "Approximate locations near NCF"}</span>
           </div>
           {loading ? (
             <div className="listing-grid">
@@ -131,10 +149,12 @@ export function ListingsView({ initialFilters }: { initialFilters: ListingFilter
                 </div>
               ))}
             </div>
-          ) : listings.length ? (
+          ) : listings.length && view === "list" ? (
             <div className="listing-grid">
               {listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
             </div>
+          ) : listings.length ? (
+            <ListingMap listings={listings} />
           ) : (
             <EmptyState
               title="No matching listings found"

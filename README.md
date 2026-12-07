@@ -1,6 +1,6 @@
 # HARONG frontend demo
 
-HARONG is a frontend-only class-demo MVP for NCF student housing and roommate discovery around Naga City. Names, prices, ratings, contacts, and reviews are hardcoded sample data. The demo has no backend, database, or real authentication; the role and compare selections are saved in versioned localStorage keys.
+HARONG is a frontend-only class-demo MVP for NCF student housing and roommate discovery around Naga City. Names, prices, ratings, contacts, reviews, and conversations are fictional sample data. There is no backend, database, or real authentication. Demo state is stored in versioned `localStorage` keys in the current browser.
 
 ## Getting started
 
@@ -19,14 +19,34 @@ npm run build
 npm run start
 npm run lint
 npm run typecheck
+npm test
 ```
 
 ## Demo routes
 
 - `/` — landing page and demo role entry points
-- `/listings` — searchable, filterable sample listings
+- `/listings` — searchable, filterable sample listings with list/map views
 - `/listings/[id]` — listing details and sample ratings
 - `/compare` — compare selected listings
-- `/dashboard` — owner dashboard placeholder
+- `/roommates` — sample roommate listings and matching
+- `/dashboard` — owner listing management
+- `/messages` — sample listing conversations
+- `/admin/queue` — demo moderation queue
+- `/admin/analytics` — privacy-suppressed aggregate charts and CSV export
+- `/profile` and `/privacy` — local demo profile and privacy notice
 
-Use the DemoBar role selector to change the navigation. Reset demo data clears the saved role and compare selection. The campus location in `src/lib/constants.ts` is an approximate Naga City placeholder and should be replaced with exact campus coordinates.
+## Sample accounts
+
+Use the DemoBar to switch accounts and roles:
+
+- Student: Charlie or suspended sample account Mark
+- Owner: Tim, Rosa, or Mang Nel
+- Admin: Ava
+
+Registration and confirmation are simulations; no email is sent. Any new profile is stored only in this browser.
+
+## Resetting the demo
+
+Use **Reset demo data** in the top DemoBar to clear saved changes and restore the sample state. Alternatively, clear this site's localStorage in the browser. The campus location in `src/lib/constants.ts` is an approximate Naga City placeholder and should be replaced with exact campus coordinates. OpenStreetMap tiles need an internet connection.
+
+See [DEMO.md](./DEMO.md) for click-by-click presentation scenarios and limitations.

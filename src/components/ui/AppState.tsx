@@ -75,7 +75,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useSyncExternalStore(subscribe, getRevision, () => 0);
 
   const setRole = useCallback((nextRole: UserRole) => {
-    const userId = DEFAULT_USER_BY_ROLE[nextRole];
+    const accounts = getDemoUsers().filter((sampleUser) => sampleUser.role === nextRole);
+    const userId =
+      accounts.find((sampleUser) => !sampleUser.suspended)?.id ??
+      accounts[0]?.id ??
+      DEFAULT_USER_BY_ROLE[nextRole];
     if (!saveRole(nextRole) || !saveUserId(userId)) {
       showToast("Could not save the selected demo role.");
       return;
@@ -85,7 +89,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const setUser = useCallback((userId: string) => {
     const nextUser = getDemoUsers().find((sampleUser) => sampleUser.id === userId);
-    if (!nextUser || nextUser.role !== role) {
+    if (!nextUser || nextUser.role !== loadRole()) {
       throw new Error("Choose a demo account that matches the selected role.");
     }
     if (!saveUserId(userId)) {
@@ -93,7 +97,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       return;
     }
     notifyStorageChange();
-  }, [role, showToast]);
+  }, [showToast]);
 
   const toggleCompare = useCallback((listingId: string) => {
     const current = loadCompareIds();

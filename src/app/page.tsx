@@ -20,7 +20,7 @@ const FEATURES = [
   {
     icon: BedDouble,
     title: "Roommate matching",
-    description: "A roommate-finding experience is coming soon.",
+    description: "Find potential roommates through shared living habits.",
   },
 ];
 
@@ -67,6 +67,7 @@ export default function Home() {
               <Button variant="outline" onClick={() => signInAs("owner")}>Log in as Owner</Button>
               <span className="no-auth-note"><ShieldCheck size={15} /> Demo only · no real account</span>
             </div>
+            <p className="hero-register-link">Want a local demo profile? <Link href="/register">Create one here</Link>.</p>
           </div>
           <div className="hero-aside" aria-label="Housing near NCF">
             <div className="hero-orbit orbit-one" />

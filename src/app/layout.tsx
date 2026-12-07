@@ -4,6 +4,7 @@ import { AppStateProvider } from "@/components/ui/AppState";
 import { ToastProvider } from "@/components/ui";
 import { Shell } from "@/components/shell/Shell";
 import "./globals.css";
+import "leaflet/dist/leaflet.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],

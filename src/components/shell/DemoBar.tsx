@@ -1,14 +1,26 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useAppState } from "@/components/ui/AppState";
 import { useToast } from "@/components/ui";
-import type { UserRole } from "@/types";
+import type { User, UserRole } from "@/types";
 import { getDemoAccounts } from "@/lib/api";
 
 export function DemoBar() {
   const { role, user, setRole, setUser, resetDemo } = useAppState();
   const showToast = useToast();
+  const [accounts, setAccounts] = useState<User[]>([]);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setAccounts(getDemoAccounts(role)), 0);
+    return () => window.clearTimeout(timeout);
+  }, [role, user.id]);
+  const roleAccounts = accounts.filter((account) => account.role === role);
+  const selectedAccount = roleAccounts.find((account) => account.id === user.id);
+  const visibleAccounts = selectedAccount
+    ? roleAccounts.map((account) => account.id === user.id ? user : account)
+    : [user, ...roleAccounts];
 
   return (
     <div className="demo-bar">
@@ -38,7 +50,7 @@ export function DemoBar() {
             value={user.id}
             onChange={(event) => setUser(event.target.value)}
           >
-            {getDemoAccounts(role).map((account) => (
+            {visibleAccounts.map((account) => (
               <option value={account.id} key={account.id}>
                 {account.name}{account.suspended ? " (suspended)" : ""}
               </option>
