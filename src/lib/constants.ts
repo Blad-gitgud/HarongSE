@@ -14,6 +14,11 @@ export const STREETS: Street[] = [
   "Liboton Ave",
   "Jacob St.",
 ];
+export const STREET_COORDINATES: Record<Street, { lat: number; lng: number }> = {
+  "Peñafrancia Ave": { lat: NCF_LOCATION.lat + 0.0013, lng: NCF_LOCATION.lng + 0.0006 },
+  "Liboton Ave": { lat: NCF_LOCATION.lat - 0.001, lng: NCF_LOCATION.lng - 0.0034 },
+  "Jacob St.": { lat: NCF_LOCATION.lat - 0.0026, lng: NCF_LOCATION.lng + 0.0033 },
+};
 export const LISTING_TYPES: ListingType[] = [
   "Boarding house",
   "Dormitory",
