@@ -10,6 +10,11 @@ export const DEMO_STORAGE_KEYS = {
   preferences: `harong:${STORAGE_VERSION}:preferences`,
   reviews: `harong:${STORAGE_VERSION}:reviews`,
   reports: `harong:${STORAGE_VERSION}:reports`,
+  accounts: `harong:${STORAGE_VERSION}:accounts`,
+  threads: `harong:${STORAGE_VERSION}:message-threads`,
+  messages: `harong:${STORAGE_VERSION}:messages`,
+  moderationLog: `harong:${STORAGE_VERSION}:moderation-log`,
+  authUsers: `harong:${STORAGE_VERSION}:auth-users`,
 } as const;
 let cachedCompareValue: string | null | undefined;
 let cachedCompareIds: string[] = [];
@@ -36,6 +41,10 @@ export function saveToStorage<T>(key: string, value: T): boolean {
     console.error(`Unable to save demo data for ${key}.`, error);
     return false;
   }
+}
+
+export function notifyDemoStateChanged(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("harong:storage"));
 }
 
 export function loadRole(): UserRole {

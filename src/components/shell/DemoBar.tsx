@@ -30,22 +30,20 @@ export function DemoBar() {
             <option value="owner">Owner</option>
             <option value="admin">Admin</option>
           </select>
-          {role === "owner" && (
-            <>
-              <label htmlFor="demo-owner">Account</label>
-              <select
-                id="demo-owner"
-                className="role-select"
-                aria-label="Owner demo account"
-                value={user.id}
-                onChange={(event) => setUser(event.target.value)}
-              >
-                {getDemoAccounts("owner").map((account) => (
-                  <option value={account.id} key={account.id}>{account.name}</option>
-                ))}
-              </select>
-            </>
-          )}
+          <label htmlFor="demo-account">Account</label>
+          <select
+            id="demo-account"
+            className="role-select"
+            aria-label={`${role === "student" ? "Student" : role === "owner" ? "Owner" : "Admin"} demo account`}
+            value={user.id}
+            onChange={(event) => setUser(event.target.value)}
+          >
+            {getDemoAccounts(role).map((account) => (
+              <option value={account.id} key={account.id}>
+                {account.name}{account.suspended ? " (suspended)" : ""}
+              </option>
+            ))}
+          </select>
           <button className="reset-button" type="button" onClick={resetDemo}>
             <RotateCcw size={14} aria-hidden="true" />
             Reset demo data

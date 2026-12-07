@@ -1,5 +1,7 @@
 import type {
   Listing,
+  Message,
+  MessageThread,
   PreferenceProfile,
   Review,
   RoommateListing,
@@ -7,15 +9,17 @@ import type {
 } from "@/types";
 
 export const USERS: User[] = [
-  { id: "charlie", name: "Charlie", email: "charlie@example.test", role: "student" },
+  { id: "charlie", name: "Charlie", email: "charlie@gbox.ncf.edu.ph", role: "student", confirmed: true },
   { id: "juana", name: "Juana", email: "juana@example.test", role: "student" },
-  { id: "mark", name: "Mark", email: "mark@example.test", role: "student" },
+  { id: "mark", name: "Mark", email: "mark@gbox.ncf.edu.ph", role: "student", suspended: true, confirmed: true },
   { id: "ana", name: "Ana", email: "ana@example.test", role: "student" },
   { id: "paolo", name: "Paolo", email: "paolo@example.test", role: "student" },
   { id: "grace", name: "Grace", email: "grace@example.test", role: "student" },
   { id: "leo", name: "Leo", email: "leo@example.test", role: "student" },
   { id: "bea", name: "Bea", email: "bea@example.test", role: "student" },
   { id: "tim", name: "Tim", email: "tim@example.test", role: "owner", createdAt: "2024-01-10T00:00:00.000Z" },
+  { id: "rosa", name: "Rosa", email: "rosa@example.test", role: "owner", createdAt: "2023-08-15T00:00:00.000Z" },
+  { id: "mang-nel", name: "Mang Nel", email: "mangnel@example.test", role: "owner", createdAt: "2022-05-04T00:00:00.000Z" },
   { id: "nico", name: "Nico", email: "nico@example.test", role: "owner", createdAt: new Date().toISOString() },
   { id: "ava", name: "Ava", email: "ava@example.test", role: "admin" },
 ];
@@ -275,6 +279,56 @@ export const LISTINGS: Listing[] = [
     lng: 123.1978,
     contact: "Nico · nico@example.test",
   },
+  {
+    id: "rosa-liboton-home",
+    ownerId: "rosa",
+    name: "Rosa's Liboton Home",
+    description: "A welcoming sample home with a shared kitchen near NCF.",
+    type: "Boarding house",
+    street: "Liboton Ave",
+    price: 4300,
+    roomSharing: ["Shared 2"],
+    facilities: ["Wi-Fi", "Water", "Kitchen"],
+    safety: ["Gated"],
+    vacancy: "Available",
+    rating: 0,
+    ratingCount: 0,
+    lat: 13.6201,
+    lng: 123.1923,
+    contact: "Rosa · rosa@example.test",
+  },
+  {
+    id: "mang-nel-jacob-rooms",
+    ownerId: "mang-nel",
+    name: "Mang Nel's Jacob Rooms",
+    description: "Simple student rooms with laundry and water access.",
+    type: "Room",
+    street: "Jacob St.",
+    price: 4600,
+    roomSharing: ["Private"],
+    facilities: ["Water", "Laundry"],
+    safety: ["Curfew", "Fire extinguisher"],
+    vacancy: "Available",
+    rating: 0,
+    ratingCount: 0,
+    lat: 13.6211,
+    lng: 123.1974,
+    contact: "Mang Nel · 0917 000 0303",
+  },
+];
+
+export const MESSAGE_THREADS: MessageThread[] = [
+  { id: "thread-charlie-tim", listingId: "ncf-nest", studentId: "charlie", ownerId: "tim", updatedAt: "2026-12-06T09:30:00.000Z", unreadFor: ["tim"] },
+  { id: "thread-charlie-rosa", listingId: "rosa-liboton-home", studentId: "charlie", ownerId: "rosa", updatedAt: "2026-12-05T14:10:00.000Z", unreadFor: [] },
+  { id: "thread-charlie-mang-nel", listingId: "mang-nel-jacob-rooms", studentId: "charlie", ownerId: "mang-nel", updatedAt: "2026-12-04T16:20:00.000Z", unreadFor: ["charlie"] },
+];
+
+export const MESSAGES: Message[] = [
+  { id: "msg-tim-1", threadId: "thread-charlie-tim", listingId: "ncf-nest", senderId: "charlie", recipientId: "tim", body: "Hi Tim, is the shared room still available for next month?", createdAt: "2026-12-06T09:20:00.000Z" },
+  { id: "msg-tim-2", threadId: "thread-charlie-tim", listingId: "ncf-nest", senderId: "tim", recipientId: "charlie", body: "Hello Charlie, yes, it is currently available. You can arrange a viewing before deciding.", createdAt: "2026-12-06T09:30:00.000Z" },
+  { id: "msg-rosa-1", threadId: "thread-charlie-rosa", listingId: "rosa-liboton-home", senderId: "charlie", recipientId: "rosa", body: "Good afternoon, are utilities included in the monthly price?", createdAt: "2026-12-05T14:05:00.000Z" },
+  { id: "msg-rosa-2", threadId: "thread-charlie-rosa", listingId: "rosa-liboton-home", senderId: "rosa", recipientId: "charlie", body: "Water is included. I can explain the other details during a visit.", createdAt: "2026-12-05T14:10:00.000Z" },
+  { id: "msg-nel-1", threadId: "thread-charlie-mang-nel", listingId: "mang-nel-jacob-rooms", senderId: "mang-nel", recipientId: "charlie", body: "Hello, I can show the room this weekend if you are interested.", createdAt: "2026-12-04T16:20:00.000Z" },
 ];
 
 export const ROOMMATE_LISTINGS: RoommateListing[] = [

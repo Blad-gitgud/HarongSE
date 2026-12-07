@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, MapPin, MessageCircle, Scale, Star } from "lucide-react";
 import { Banner, Button, Chip, Modal, PhotoPlaceholder, StarRating, VacancyChip, useToast } from "@/components/ui";
 import { useAppState } from "@/components/ui/AppState";
 import { ReportModal } from "@/components/listings/ReportModal";
-import { distanceInKm, getListing, getReviews, saveReview } from "@/lib/api";
+import { distanceInKm, findOrCreateThread, getListing, getReviews, saveReview } from "@/lib/api";
 import type { Listing, Review } from "@/types";
 
 export function ListingDetails({
@@ -17,7 +18,8 @@ export function ListingDetails({
   reviews: Review[];
 }) {
   const showToast = useToast();
-  const { user, role } = useAppState();
+  const router = useRouter();
+  const { user, role, toggleCompare, compareIds } = useAppState();
   const [currentListing, setCurrentListing] = useState(listing);
   const [currentReviews, setCurrentReviews] = useState(reviews);
   const [ratingModal, setRatingModal] = useState(false);
@@ -30,9 +32,7 @@ export function ListingDetails({
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${currentListing.lat},${currentListing.lng}`;
   const ownReview = currentReviews.find((review) => review.userId === user.id);
   const canRate = role === "student" && currentListing.ownerId !== user.id;
-  const actions = [
-    { label: "Message owner", icon: MessageCircle },
-  ];
+  const canMessage = role === "student" && currentListing.ownerId !== user.id;
 
   return (
     <main className="content-container detail-page">
@@ -99,11 +99,16 @@ export function ListingDetails({
         </div>
         <aside className="detail-actions card">
           <p className="eyebrow">Interested?</p>
-          {actions.map(({ label, icon: Icon }) => (
-            <Button key={label} onClick={() => showToast("Coming soon in this demo.")}>
-              <Icon size={17} /> {label}
-            </Button>
-          ))}
+          <Button disabled={!canMessage} onClick={async () => {
+            try {
+              const thread = await findOrCreateThread(user.id, currentListing.id);
+              router.push(`/messages/${thread.id}`);
+            } catch (error) {
+              showToast(error instanceof Error ? error.message : "Unable to open messages.");
+            }
+          }}>
+            <MessageCircle size={17} /> Message owner
+          </Button>
           <Button disabled={!canRate} variant="outline" onClick={() => {
             setRating(ownReview?.rating ?? 5);
             setComment(ownReview?.comment ?? "");
@@ -112,9 +117,12 @@ export function ListingDetails({
             <Star size={17} /> {ownReview ? "Update your rating" : "Rate this place"}
           </Button>
           <Button disabled={role !== "student"} variant="outline" onClick={() => setReportModal(true)}>Report this listing</Button>
-          <Button variant="ghost" onClick={() => showToast("Coming soon in this demo.")}>
+          <Button variant="ghost" onClick={() => {
+            toggleCompare(currentListing.id);
+            showToast(compareIds.includes(currentListing.id) ? "Removed from compare." : "Added to compare.");
+          }}>
             <Scale size={17} />
-            Add to compare
+            {compareIds.includes(currentListing.id) ? "Remove from compare" : "Add to compare"}
           </Button>
           <p className="safe-note">Never send a deposit before verifying the place and meeting safely.</p>
         </aside>

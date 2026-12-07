@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { USERS } from "@/data/demo";
+import { getDemoUsers } from "@/lib/api";
 import {
   loadCompareIds,
   loadRole,
@@ -41,18 +41,30 @@ const DEFAULT_USER_BY_ROLE: Record<UserRole, string> = {
 };
 
 const listeners = new Set<() => void>();
+let revision = 0;
 
 function subscribe(listener: () => void) {
+  const handleChange = () => {
+    revision += 1;
+    listeners.forEach((notify) => notify());
+  };
   listeners.add(listener);
-  window.addEventListener("storage", listener);
+  window.addEventListener("storage", handleChange);
+  window.addEventListener("harong:storage", handleChange);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", listener);
+    window.removeEventListener("storage", handleChange);
+    window.removeEventListener("harong:storage", handleChange);
   };
 }
 
 function notifyStorageChange() {
+  revision += 1;
   listeners.forEach((listener) => listener());
+}
+
+function getRevision() {
+  return revision;
 }
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
@@ -60,6 +72,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const role = useSyncExternalStore<UserRole>(subscribe, loadRole, () => "student");
   const savedUserId = useSyncExternalStore<string>(subscribe, loadUserId, () => "charlie");
   const compareIds = useSyncExternalStore<string[]>(subscribe, loadCompareIds, () => EMPTY_COMPARE_IDS);
+  useSyncExternalStore(subscribe, getRevision, () => 0);
 
   const setRole = useCallback((nextRole: UserRole) => {
     const userId = DEFAULT_USER_BY_ROLE[nextRole];
@@ -71,7 +84,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [showToast]);
 
   const setUser = useCallback((userId: string) => {
-    const nextUser = USERS.find((sampleUser) => sampleUser.id === userId);
+    const nextUser = getDemoUsers().find((sampleUser) => sampleUser.id === userId);
     if (!nextUser || nextUser.role !== role) {
       throw new Error("Choose a demo account that matches the selected role.");
     }
@@ -120,10 +133,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     showToast("Demo data reset to the sample defaults.");
   }, [showToast]);
 
+  const users = getDemoUsers();
   const user =
-    USERS.find((sampleUser) => sampleUser.id === savedUserId && sampleUser.role === role) ??
-    USERS.find((sampleUser) => sampleUser.id === DEFAULT_USER_BY_ROLE[role]) ??
-    USERS[0];
+    users.find((sampleUser) => sampleUser.id === savedUserId && sampleUser.role === role) ??
+    users.find((sampleUser) => sampleUser.id === DEFAULT_USER_BY_ROLE[role]) ??
+    users[0];
   const value = useMemo(
     () => ({ role, user, compareIds, setRole, setUser, toggleCompare, removeCompare, resetDemo }),
     [role, user, compareIds, setRole, setUser, toggleCompare, removeCompare, resetDemo],

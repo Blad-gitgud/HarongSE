@@ -6,6 +6,9 @@ export interface User {
   email: string;
   role: UserRole;
   createdAt?: string;
+  suspended?: boolean;
+  confirmed?: boolean;
+  contact?: string;
 }
 
 export type ListingType = "Boarding house" | "Dormitory" | "Room" | "Bed space";
@@ -45,6 +48,8 @@ export interface Listing {
   contact: string;
   hidden?: boolean;
   hiddenReason?: string;
+  hiddenAt?: string;
+  moderatedHidden?: boolean;
 }
 
 export interface RoommateListing {
@@ -101,31 +106,57 @@ export interface RankedMatch {
 
 export interface Message {
   id: string;
+  threadId: string;
   senderId: string;
   recipientId: string;
-  listingId?: string;
+  listingId: string;
   body: string;
   createdAt: string;
 }
 
+export interface MessageThread {
+  id: string;
+  listingId: string;
+  studentId: string;
+  ownerId: string;
+  updatedAt: string;
+  unreadFor: string[];
+}
+
+export type ReportStatus = "open" | "under_review" | "resolved" | "dismissed";
+
 export interface Report {
   id: string;
-  targetType: "listing" | "roommate";
+  targetType: "listing" | "roommate" | "message";
+  kind?: "message";
   targetId: string;
   listingId?: string;
+  messageId?: string;
+  quotedMessage?: string;
   reporterId?: string;
   source: "user" | "system";
   reason: string[];
-  status: "open" | "reviewed";
+  status: ReportStatus;
   details: string;
   createdAt: string;
 }
 
+export type ModerationDecision =
+  | "dismiss"
+  | "hide_listing"
+  | "remove_photo"
+  | "suspend_account"
+  | "restore_listing"
+  | "reactivate_account"
+  | "review";
+
 export interface ModerationLog {
   id: string;
   adminId: string;
-  listingId: string;
-  action: "hidden" | "restored" | "reviewed";
+  targetType: "listing" | "account" | "report";
+  targetId: string;
+  listingId?: string;
+  action: ModerationDecision;
   note: string;
   createdAt: string;
 }

@@ -2,27 +2,30 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BedDouble, House, Mail, UserRound, Users } from "lucide-react";
+import { BedDouble, House, Mail, Shield, UserRound, Users } from "lucide-react";
 import { useAppState } from "@/components/ui/AppState";
 import { useToast } from "@/components/ui";
 
 const STUDENT_ITEMS = [
   { label: "Browse", href: "/listings", icon: House },
   { label: "Roommates", href: "/roommates", icon: Users },
-  { label: "Messages", href: null, icon: Mail },
-  { label: "Profile", href: null, icon: UserRound },
+  { label: "Messages", href: "/messages", icon: Mail },
+  { label: "Profile", href: "/profile", icon: UserRound },
 ];
 const OWNER_ITEMS = [
   { label: "My listings", href: "/dashboard", icon: BedDouble },
-  { label: "Messages", href: null, icon: Mail },
-  { label: "Profile", href: null, icon: UserRound },
+  { label: "Messages", href: "/messages", icon: Mail },
+  { label: "Profile", href: "/profile", icon: UserRound },
+];
+const ADMIN_ITEMS = [
+  { label: "Review queue", href: "/admin/queue", icon: Shield },
 ];
 
 export function TopNav() {
   const { role } = useAppState();
   const pathname = usePathname();
   const showToast = useToast();
-  const items = role === "student" ? STUDENT_ITEMS : OWNER_ITEMS;
+  const items = role === "student" ? STUDENT_ITEMS : role === "admin" ? ADMIN_ITEMS : OWNER_ITEMS;
 
   return (
     <header className="top-nav">
@@ -62,7 +65,7 @@ export function BottomNav() {
   const { role } = useAppState();
   const pathname = usePathname();
   const showToast = useToast();
-  const items = role === "student" ? STUDENT_ITEMS : OWNER_ITEMS;
+  const items = role === "student" ? STUDENT_ITEMS : role === "admin" ? ADMIN_ITEMS : OWNER_ITEMS;
 
   return (
     <nav className="bottom-nav" aria-label="Mobile navigation">
