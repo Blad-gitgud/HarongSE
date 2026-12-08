@@ -22,6 +22,8 @@ let cachedCompareValue: string | null | undefined;
 let cachedCompareIds: string[] = [];
 let cachedSavedValue: string | null | undefined;
 let cachedSavedByUser = new Map<string, string[]>();
+let cachedRecentValue: string | null | undefined;
+let cachedRecentByUser = new Map<string, string[]>();
 const EMPTY_IDS: string[] = [];
 
 export function loadFromStorage<T>(key: string, fallback: T): T {
@@ -134,6 +136,49 @@ export function toggleSavedListing(userId: string, listingId: string): boolean {
   );
 }
 
+export function loadRecentlyViewedIds(userId: string): string[] {
+  if (typeof window === "undefined") return EMPTY_IDS;
+
+  try {
+    const stored = window.localStorage.getItem(DEMO_STORAGE_KEYS.recentlyViewed);
+    if (stored === cachedRecentValue) return cachedRecentByUser.get(userId) ?? EMPTY_IDS;
+    cachedRecentValue = stored;
+    const parsed: unknown = stored === null ? {} : JSON.parse(stored);
+    cachedRecentByUser = new Map();
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      for (const [id, value] of Object.entries(parsed)) {
+        cachedRecentByUser.set(
+          id,
+          Array.isArray(value) ? value.filter((listingId): listingId is string => typeof listingId === "string").slice(0, 5) : [],
+        );
+      }
+    }
+    return cachedRecentByUser.get(userId) ?? EMPTY_IDS;
+  } catch (error) {
+    console.error("Unable to load recently viewed listings.", error);
+    return EMPTY_IDS;
+  }
+}
+
+export function saveRecentlyViewedIds(userId: string, ids: string[]): boolean {
+  const parsed = loadFromStorage<unknown>(DEMO_STORAGE_KEYS.recentlyViewed, {});
+  const recentByUser: Record<string, string[]> = {};
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+    for (const [id, value] of Object.entries(parsed)) {
+      recentByUser[id] = Array.isArray(value)
+        ? value.filter((listingId): listingId is string => typeof listingId === "string").slice(0, 5)
+        : [];
+    }
+  }
+  recentByUser[userId] = [...new Set(ids)].slice(0, 5);
+  if (!saveToStorage(DEMO_STORAGE_KEYS.recentlyViewed, recentByUser)) return false;
+  cachedRecentValue = JSON.stringify(recentByUser);
+  cachedRecentByUser = new Map(
+    Object.entries(recentByUser).map(([id, listingIds]) => [id, listingIds]),
+  );
+  return true;
+}
+
 export function saveRole(role: UserRole): boolean {
   return saveToStorage(DEMO_STORAGE_KEYS.role, role);
 }
@@ -160,6 +205,8 @@ export function resetDemoData(): boolean {
     cachedCompareIds = [];
     cachedSavedValue = null;
     cachedSavedByUser = new Map();
+    cachedRecentValue = null;
+    cachedRecentByUser = new Map();
     return true;
   } catch (error) {
     console.error("Unable to reset demo data.", error);

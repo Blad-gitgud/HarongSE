@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Filter, List, Map as MapIcon, Search, X } from "lucide-react";
 import { FilterPanel } from "@/components/listings/FilterPanel";
@@ -8,7 +9,8 @@ import { ListingCard } from "@/components/listings/ListingCard";
 import { CompareBar } from "@/components/listings/CompareBar";
 import { ListingMap } from "@/components/listings/ListingMap";
 import { Button, EmptyState, Input, Modal, Skeleton } from "@/components/ui";
-import { getListings, type ListingFilters } from "@/lib/api";
+import { useAppState } from "@/components/ui/AppState";
+import { getListing, getListings, type ListingFilters } from "@/lib/api";
 import { serializeListingFilters } from "@/lib/listing-filters";
 import { isListingSort, LISTING_SORT_OPTIONS, sortListings, type ListingSort } from "@/lib/sort";
 import type { Listing } from "@/types";
@@ -24,6 +26,8 @@ export function ListingsView({
   const [filters, setFilters] = useState(initialFilters);
   const [sort, setSort] = useState(initialSort);
   const [listings, setListings] = useState<Listing[]>([]);
+  const [recentListings, setRecentListings] = useState<Listing[]>([]);
+  const [loadedRecentIds, setLoadedRecentIds] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(8);
   const [loading, setLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -32,6 +36,7 @@ export function ListingsView({
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const [view, setView] = useState<"list" | "map">("list");
+  const { recentlyViewedIds, clearRecentlyViewed } = useAppState();
 
   const replaceQuery = useCallback((nextFilters: ListingFilters, nextSort: ListingSort) => {
     const params = new URLSearchParams(serializeListingFilters(nextFilters));
@@ -89,6 +94,27 @@ export function ListingsView({
     });
     return () => { active = false; };
   }, []);
+
+  const recentIdsKey = JSON.stringify(recentlyViewedIds);
+  useEffect(() => {
+    let active = true;
+    if (!recentlyViewedIds.length) return () => { active = false; };
+    Promise.all(recentlyViewedIds.map((id) => getListing(id)))
+      .then((result) => {
+        if (active) {
+          setRecentListings(result.filter((listing): listing is Listing => listing !== null));
+          setLoadedRecentIds(recentIdsKey);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          console.error("Unable to load recently viewed listings.", error);
+          setRecentListings([]);
+          setLoadedRecentIds(recentIdsKey);
+        }
+      });
+    return () => { active = false; };
+  }, [recentIdsKey, recentlyViewedIds]);
 
   const activeFilters = useMemo(
     () =>
@@ -277,6 +303,22 @@ export function ListingsView({
           <MapIcon size={17} /> Map
         </Button>
       </div>
+      {recentlyViewedIds.length > 0 && loadedRecentIds === recentIdsKey && recentListings.length > 0 && (
+        <section className="recently-viewed" aria-labelledby="recently-viewed-heading">
+          <div className="recently-viewed-heading">
+            <h2 id="recently-viewed-heading">Recently viewed</h2>
+            <Button variant="ghost" onClick={clearRecentlyViewed}>Clear</Button>
+          </div>
+          <div className="recently-viewed-strip">
+            {recentListings.map((listing) => (
+              <Link className="recently-viewed-item" href={`/listings/${listing.id}`} key={listing.id}>
+                <strong>{listing.name}</strong>
+                <span>{listing.street} · ₱{listing.price.toLocaleString()} / mo</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
       <div className="listings-layout">
         <aside className="desktop-filter card">{filterPanel}</aside>
         <section className="listing-results" aria-live="polite">

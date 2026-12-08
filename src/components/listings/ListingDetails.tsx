@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Heart, MapPin, MessageCircle, Scale, Star } from "lucide-react";
@@ -19,7 +19,7 @@ export function ListingDetails({
 }) {
   const showToast = useToast();
   const router = useRouter();
-  const { user, role, savedIds, toggleCompare, toggleSaved, compareIds } = useAppState();
+  const { user, role, savedIds, toggleCompare, toggleSaved, compareIds, recordRecentlyViewed } = useAppState();
   const [currentListing, setCurrentListing] = useState(listing);
   const [currentReviews, setCurrentReviews] = useState(reviews);
   const [ratingModal, setRatingModal] = useState(false);
@@ -33,6 +33,10 @@ export function ListingDetails({
   const ownReview = currentReviews.find((review) => review.userId === user.id);
   const canRate = role === "student" && currentListing.ownerId !== user.id;
   const canMessage = role === "student" && currentListing.ownerId !== user.id;
+
+  useEffect(() => {
+    recordRecentlyViewed(currentListing.id);
+  }, [currentListing.id, recordRecentlyViewed]);
 
   return (
     <main className="content-container detail-page">
