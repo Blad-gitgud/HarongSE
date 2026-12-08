@@ -57,4 +57,6 @@ The DemoBar links to the simulated email outbox. Outbox entries are previews onl
 
 Use **Reset demo data** in the top DemoBar to clear saved changes and restore the sample state. Alternatively, clear this site's localStorage in the browser. The campus location in `src/lib/constants.ts` is an approximate Naga City placeholder and should be replaced with exact campus coordinates. OpenStreetMap tiles need an internet connection.
 
+Open **Demo guide** in the DemoBar for four presenter scenarios with saved checklist progress. Press **Shift+R** to open the reset confirmation.
+
 See [DEMO.md](./DEMO.md) for click-by-click presentation scenarios and limitations.

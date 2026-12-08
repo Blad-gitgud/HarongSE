@@ -2,6 +2,8 @@
 
 All people, listings, prices, ratings, conversations, and reports are fictional. Use the DemoBar account picker to switch identities as needed.
 
+Presenter mode in the DemoBar has the same four scenarios as checklists. Progress is saved in this browser; **Go** switches the demo account and opens the relevant page. Press **Shift+R** to open the reset confirmation.
+
 ## 1. Find a place
 
 1. Select **Student → Charlie** in the DemoBar.

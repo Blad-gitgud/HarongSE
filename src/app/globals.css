@@ -850,6 +850,32 @@ h3 {
   gap: 9px;
 }
 
+.demo-outbox-link,
+.demo-guide-toggle,
+.install-app-button {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--green-700);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.demo-outbox-link:hover,
+.demo-guide-toggle:hover,
+.install-app-button:hover {
+  background: var(--green-100);
+  color: var(--green-950);
+}
+
 .demo-actions label {
   color: var(--mid);
 }
@@ -883,6 +909,105 @@ h3 {
 .text-button:hover {
   color: var(--green-950);
   text-decoration: underline;
+}
+
+.demo-guide-panel {
+  position: fixed;
+  z-index: 20;
+  top: 48px;
+  right: max(16px, calc((100vw - var(--content-width)) / 2));
+  display: flex;
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 64px);
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 18px 56px rgb(20 35 27 / 22%);
+}
+
+.demo-guide-heading,
+.demo-scenario-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.demo-guide-heading h2 {
+  margin: 0;
+  color: var(--green-950);
+  font-size: 21px;
+}
+
+.demo-guide-heading .eyebrow {
+  margin-bottom: 2px;
+}
+
+.demo-guide-heading .icon-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--green-50);
+  color: var(--green-800);
+  cursor: pointer;
+}
+
+.demo-guide-panel > .muted-copy {
+  margin: -8px 0 0;
+  font-size: 12px;
+}
+
+.demo-scenarios {
+  display: grid;
+  gap: 12px;
+}
+
+.demo-scenario {
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--page);
+}
+
+.demo-scenario-heading h3 {
+  margin: 0;
+  color: var(--green-950);
+  font-size: 14px;
+}
+
+.demo-scenario-heading .button {
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.demo-scenario ul {
+  display: grid;
+  gap: 7px;
+  margin: 11px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-scenario li label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--mid);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.demo-scenario li input {
+  margin: 3px 0 0;
+  accent-color: var(--green-600);
 }
 
 .top-nav {
@@ -2905,9 +3030,12 @@ h3 {
 
   .demo-bar-inner {
     min-height: 42px;
+    flex-wrap: wrap;
+    padding-block: 5px;
   }
 
   .demo-bar p {
+    flex: 1 0 100%;
     font-size: 11px;
   }
 
@@ -2916,6 +3044,9 @@ h3 {
   }
 
   .demo-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
     gap: 7px;
   }
 
@@ -2930,6 +3061,12 @@ h3 {
 
   .reset-button {
     font-size: 0;
+  }
+
+  .demo-outbox-link,
+  .demo-guide-toggle,
+  .install-app-button {
+    font-size: 10px;
   }
 
   .reset-button svg {
