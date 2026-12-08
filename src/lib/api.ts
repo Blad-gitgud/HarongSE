@@ -142,6 +142,7 @@ export async function deleteDemoUserData(userId: string): Promise<void> {
   const removedListingIds = new Set(
     listings.filter((listing) => listing.ownerId === userId).map((listing) => listing.id),
   );
+  clearListingAssets(removedListingIds);
   const threads = loadCollection(DEMO_STORAGE_KEYS.threads, MESSAGE_THREADS);
   const removedThreadIds = new Set(
     threads
@@ -281,6 +282,19 @@ function loadListingInsights(): Record<string, { views: number; inquiries: numbe
   }));
 }
 
+function clearListingAssets(listingIds: Iterable<string>): void {
+  const ids = [...listingIds];
+  for (const id of ids) {
+    const result = saveListingPhotos(id, []);
+    if (result !== "saved") throw new Error("Listing photos could not be removed from this browser.");
+  }
+  const insights = loadListingInsights();
+  ids.forEach((id) => { delete insights[id]; });
+  if (!saveToStorage(DEMO_STORAGE_KEYS.listingInsights, insights)) {
+    throw new Error("Listing insights could not be removed from this browser.");
+  }
+}
+
 function incrementListingInsight(listingId: string, key: "views" | "inquiries"): void {
   const insights = loadListingInsights();
   const current = insights[listingId] ?? { views: 0, inquiries: 0 };
@@ -384,6 +398,7 @@ export async function removeListing(id: string, ownerId: string): Promise<void> 
   if (!listing || listing.ownerId !== ownerId) {
     throw new Error("You can only remove your own listings.");
   }
+  clearListingAssets([id]);
   persistCollection(DEMO_STORAGE_KEYS.listings, listings.filter((item) => item.id !== id));
   persistCollection(
     DEMO_STORAGE_KEYS.reviews,

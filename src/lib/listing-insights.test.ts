@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { findOrCreateThread, getOwnerListings, recordListingView } from "@/lib/api";
-import { DEMO_STORAGE_KEYS } from "@/lib/storage";
+import { findOrCreateThread, getOwnerListings, recordListingView, removeListing } from "@/lib/api";
+import { DEMO_STORAGE_KEYS, loadListingPhotos, saveListingPhotos } from "@/lib/storage";
 
 class MemoryStorage implements Storage {
   private readonly values = new Map<string, string>();
@@ -31,5 +31,17 @@ describe("owner listing insights", () => {
     const listing = (await getOwnerListings("tim")).find((item) => item.id === "green-door");
     expect(listing?.views).toBe(2);
     expect(listing?.inquiries).toBe(1);
+  });
+
+  it("cleans per-listing photos and counters when an owner removes a listing", async () => {
+    expect(saveListingPhotos("green-door", ["data:image/jpeg;base64,AAAA"])).toBe("saved");
+    await recordListingView("green-door", "charlie");
+
+    await removeListing("green-door", "tim");
+
+    expect(loadListingPhotos("green-door")).toEqual([]);
+    expect(JSON.parse(window.localStorage.getItem(DEMO_STORAGE_KEYS.listingInsights) ?? "{}"))
+      .not.toHaveProperty("green-door");
+    expect((await getOwnerListings("tim")).some((listing) => listing.id === "green-door")).toBe(false);
   });
 });
