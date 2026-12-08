@@ -51,6 +51,7 @@ All people, listings, prices, ratings, conversations, and reports are fictional.
 4. Switch to the listing's owner to see the hidden notice, then return to Ava and restore the listing.
 5. On a listing report with photos, choose **Remove reported photo**, select the photo, and verify it is removed and logged. **[Doc]**
 6. On a listing review, choose **Report** and submit a reason. In the queue, inspect the quoted review and dismiss or remove it; removal recalculates the listing average and is logged. **[Doc]**
+7. As a Student, choose **Report user** on a roommate profile or listing owner. As Admin, review the account report and dismiss it or suspend the account; a suspended sample account is blocked on `/login`.
 
 ## Limitations
 

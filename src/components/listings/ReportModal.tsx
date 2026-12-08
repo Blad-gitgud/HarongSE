@@ -5,6 +5,7 @@ import { Button, Modal, useToast } from "@/components/ui";
 import { useAppState } from "@/components/ui/AppState";
 import { getUserReport, saveUserReport } from "@/lib/api";
 import type { Report } from "@/types";
+import { USER_REPORT_REASONS } from "@/lib/reporting";
 
 export const REPORT_REASONS = [
   "Fraudulent or scam",
@@ -25,18 +26,20 @@ export function ReportModal({
   targetId,
   listingId,
   onClose,
+  targetName,
 }: {
   targetType: Report["targetType"];
   targetId: string;
   listingId?: string;
   onClose: () => void;
+  targetName?: string;
 }) {
   const { user, role } = useAppState();
   const showToast = useToast();
   const [existingReport, setExistingReport] = useState(false);
   const [checking, setChecking] = useState(true);
   const [reason, setReason] = useState<string>(
-    targetType === "review" ? REVIEW_REPORT_REASONS[0] : REPORT_REASONS[0],
+    targetType === "review" ? REVIEW_REPORT_REASONS[0] : targetType === "user" ? USER_REPORT_REASONS[0] : REPORT_REASONS[0],
   );
   const [details, setDetails] = useState("");
   const [saving, setSaving] = useState(false);
@@ -60,10 +63,10 @@ export function ReportModal({
   }, [showToast, targetId, targetType, user.id]);
 
   return (
-    <Modal title={targetType === "review" ? "Report this review" : targetType === "listing" ? "Report this listing" : "Report this roommate listing"} onClose={onClose}>
+    <Modal title={targetType === "review" ? "Report this review" : targetType === "listing" ? "Report this listing" : targetType === "user" ? `Report ${targetName ?? "this user"}` : "Report this roommate listing"} onClose={onClose}>
       {checking ? <p>Checking your reports…</p> : existingReport ? (
         <div className="already-reported" role="status">
-          You already reported this {targetType === "review" ? "review" : "listing"}. An administrator is reviewing it.
+          You already reported this {targetType === "review" ? "review" : targetType === "user" ? "user" : targetType === "roommate" ? "roommate listing" : "listing"}. An administrator is reviewing it.
         </div>
       ) : role !== "student" ? (
         <p>Only students can submit reports in this demo.</p>
@@ -84,7 +87,7 @@ export function ReportModal({
           <p>Choose the reason that best describes your concern.</p>
           <fieldset className="report-reasons">
             <legend>Reason</legend>
-            {(targetType === "review" ? REVIEW_REPORT_REASONS : REPORT_REASONS).map((item) => (
+            {(targetType === "review" ? REVIEW_REPORT_REASONS : targetType === "user" ? USER_REPORT_REASONS : REPORT_REASONS).map((item) => (
               <label className="report-reason" key={item}>
                 <input type="radio" name="report-reason" value={item} checked={reason === item} onChange={() => setReason(item)} />
                 <span>{item}</span>

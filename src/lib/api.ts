@@ -47,6 +47,7 @@ import {
 import { canMessageListing, clearUnreadForUser, findThreadForListing } from "@/lib/messages";
 import { buildNotifications, type NotificationState } from "@/lib/notifications";
 import { buildOutboxEntries, createPasswordResetEntry, type OutboxState } from "@/lib/outbox";
+import { USER_REPORT_REASONS } from "@/lib/reporting";
 
 export interface ListingFilters {
   q?: string;
@@ -830,6 +831,13 @@ export async function saveUserReport(
   if (reporter?.role !== "student" || reporter.suspended) {
     throw new Error("Only students can submit reports.");
   }
+  if (targetType === "user") {
+    const targetUser = getDemoUsers().find((user) => user.id === targetId);
+    if (!targetUser || targetUser.id === reporterId) throw new Error("This user cannot be reported.");
+    if (!(USER_REPORT_REASONS as readonly string[]).includes(reason)) {
+      throw new Error("Choose a valid reason for reporting this user.");
+    }
+  }
   const review = targetType === "review"
     ? loadCollection<Review>(DEMO_STORAGE_KEYS.reviews, REVIEWS)
       .find((item) => item.id === targetId && item.listingId === listingId && !item.hidden)
@@ -847,7 +855,7 @@ export async function saveUserReport(
   const report: Report = {
     id: createId("user-report"),
     targetType,
-    kind: targetType === "review" ? "review" : undefined,
+    kind: targetType === "review" ? "review" : targetType === "user" ? "user" : undefined,
     targetId,
     listingId,
     reviewId: targetType === "review" ? targetId : undefined,

@@ -98,6 +98,26 @@ describe("moderation decisions", () => {
     expect(reactivated.log[1].action).toBe("reactivate_account");
   });
 
+  it("suspends the directly reported user account and logs the decision", () => {
+    const state = fixture();
+    state.reports[0] = {
+      ...state.reports[0],
+      targetType: "user",
+      kind: "user",
+      targetId: "charlie",
+      listingId: undefined,
+    };
+
+    const result = applyDecision(state, "report-1", "suspend_account", "Reported account behavior.", "ava");
+    expect(result.users.find((user) => user.id === "charlie")?.suspended).toBe(true);
+    expect(result.reports[0].status).toBe("resolved");
+    expect(result.log[0]).toMatchObject({
+      action: "suspend_account",
+      targetType: "account",
+      targetId: "charlie",
+    });
+  });
+
   it("dismisses a report and marks reports under review with append-only log entries", () => {
     const reviewState = markReportUnderReview(fixture(), "report-1", "ava");
     expect(reviewState.reports[0].status).toBe("under_review");

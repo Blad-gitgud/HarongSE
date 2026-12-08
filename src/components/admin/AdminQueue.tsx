@@ -83,7 +83,7 @@ export function AdminQueue() {
                 {filtered.map((report) => (
                   <tr key={report.id}>
                     <td><Chip className={`source-chip source-${report.source}`}>{report.kind === "message" ? "Message" : report.kind === "review" ? "Review" : report.source === "system" ? "System flag" : "User report"}</Chip></td>
-                    <td>{report.kind === "message" ? "Reported message" : report.kind === "review" ? `Review · ${getListingName(report)}` : report.targetType === "roommate" ? "Roommate listing" : getListingName(report)}</td>
+                    <td>{report.kind === "message" ? "Reported message" : report.kind === "review" ? `Review · ${getListingName(report)}` : report.targetType === "roommate" ? "Roommate listing" : report.targetType === "user" ? `User account · ${getUserName(report.targetId)}` : getListingName(report)}</td>
                     <td>
                       {report.kind === "review" && report.quotedReview && <blockquote className="queue-quoted-review">“{report.quotedReview}”</blockquote>}
                       {[...report.reason, report.details].filter(Boolean).join(" · ")}
@@ -112,4 +112,8 @@ function statusText(status: ReportStatus): string {
 function getListingName(report: Report): string {
   return getModerationState().listings.find((listing) =>
     listing.id === (report.listingId ?? report.targetId))?.name ?? "Listing";
+}
+
+function getUserName(userId: string): string {
+  return getModerationState().users.find((user) => user.id === userId)?.name ?? "Demo account";
 }

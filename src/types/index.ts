@@ -132,8 +132,8 @@ export type ReportStatus = "open" | "under_review" | "resolved" | "dismissed";
 
 export interface Report {
   id: string;
-  targetType: "listing" | "roommate" | "message" | "review";
-  kind?: "message" | "review";
+  targetType: "listing" | "roommate" | "message" | "review" | "user";
+  kind?: "message" | "review" | "user";
   targetId: string;
   listingId?: string;
   messageId?: string;

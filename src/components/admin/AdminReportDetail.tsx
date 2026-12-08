@@ -24,7 +24,7 @@ const DECISIONS: { value: ModerationDecision; label: string }[] = [
   { value: "hide_listing", label: "Hide listing" },
   { value: "remove_photo", label: "Remove reported photo" },
   { value: "remove_review", label: "Remove review" },
-  { value: "suspend_account", label: "Suspend posting account" },
+  { value: "suspend_account", label: "Suspend account" },
 ];
 
 export function AdminReportDetail() {
@@ -64,7 +64,9 @@ export function AdminReportDetail() {
           ? state.reviews?.find((item) => item.id === (foundReport.reviewId ?? foundReport.targetId)) ?? null
           : null),
       ]).then(async ([, linkedListing, linkedRoommate, foundMessage, foundReview]) => {
-          const ownerId = linkedListing?.ownerId ?? linkedRoommate?.userId;
+          const ownerId = foundReport.targetType === "user"
+            ? foundReport.targetId
+            : linkedListing?.ownerId ?? linkedRoommate?.userId;
           const linkedOwner = state.users.find((candidate) => candidate.id === ownerId) ?? null;
           const context = foundMessage
             ? await getThread(foundMessage.threadId).then((thread) => thread ? getThreadMessages(thread.id) : [])
@@ -111,6 +113,7 @@ export function AdminReportDetail() {
   const hasListing = Boolean(listing);
   const canSuspend = Boolean(owner);
   const availableDecisions = DECISIONS.filter((item) =>
+    (report.targetType !== "user" || item.value === "dismiss" || item.value === "suspend_account") &&
     (report.kind !== "review" || item.value === "dismiss" || item.value === "remove_review") &&
     (item.value !== "hide_listing" || hasListing) &&
     (item.value !== "remove_photo" || Boolean(listing?.photos?.length)) &&
@@ -120,7 +123,7 @@ export function AdminReportDetail() {
     <AdminGate>
       <main className="content-container admin-page">
         <Link href="/admin/queue" className="back-link"><ArrowLeft size={16} /> Review queue</Link>
-        <div className="admin-page-heading"><div><p className="eyebrow">Report review</p><h1>{report.kind === "message" ? "Reported message" : report.kind === "review" ? `Reported review · ${listing?.name ?? "Listing"}` : listing?.name ?? roommate?.headline ?? "Reported item"}</h1></div><span className={`status-chip status-${report.status}`}>{formatStatus(report.status)}</span></div>
+        <div className="admin-page-heading"><div><p className="eyebrow">Report review</p><h1>{report.kind === "message" ? "Reported message" : report.kind === "review" ? `Reported review · ${listing?.name ?? "Listing"}` : report.targetType === "user" ? `Reported user · ${owner?.name ?? "Demo account"}` : listing?.name ?? roommate?.headline ?? "Reported item"}</h1></div><span className={`status-chip status-${report.status}`}>{formatStatus(report.status)}</span></div>
         <div className="moderation-layout">
           <div className="moderation-preview-column">
             <Card className="moderation-preview-card">

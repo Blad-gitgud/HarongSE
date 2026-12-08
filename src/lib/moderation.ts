@@ -123,7 +123,9 @@ export function applyDecision(
 
   if (decision === "suspend_account" || decision === "reactivate_account") {
     const ownerId = listing?.ownerId ??
-      (report?.targetType === "message"
+      (report?.targetType === "user"
+        ? report.targetId
+        : report?.targetType === "message"
         ? state.listings.find((item) => item.id === report.listingId)?.ownerId
         : report?.targetType === "roommate"
           ? state.roommateListings?.find((item) => item.id === report.targetId)?.userId

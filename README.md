@@ -45,6 +45,8 @@ Use the DemoBar to switch accounts and roles:
 - Owner: Tim, Rosa, or Mang Nel
 - Admin: Ava
 
+On `/login`, a password shorter than 8 characters fails; five failed attempts within 10 minutes lock that email for 5 minutes. Use a longer password to sign in to a non-suspended sample account. Suspended accounts are blocked from login.
+
 Registration and confirmation are simulations; no email is sent. Any new profile is stored only in this browser.
 
 The DemoBar links to the simulated email outbox. Outbox entries are previews only; no messages leave the browser.

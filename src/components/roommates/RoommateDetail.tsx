@@ -24,6 +24,7 @@ export function RoommateDetail() {
   const [linkedListing, setLinkedListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [reportModal, setReportModal] = useState(false);
+  const [reportUserModal, setReportUserModal] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -85,6 +86,11 @@ export function RoommateDetail() {
           }}>
             <Share2 size={16} /> Copy link
           </Button>
+          {user.id !== roommate.userId && (
+            <Button variant="outline" disabled={role !== "student"} onClick={() => setReportUserModal(true)}>
+              <Flag size={16} /> Report user
+            </Button>
+          )}
         </header>
         <div className="roommate-detail-grid">
           <section>
@@ -133,6 +139,7 @@ export function RoommateDetail() {
       </Card>
       <p className="prototype-note">This profile and its contact details are fictional sample data for a local demo.</p>
       {reportModal && <ReportModal targetType="roommate" targetId={roommate.id} onClose={() => setReportModal(false)} />}
+      {reportUserModal && <ReportModal targetType="user" targetId={candidate.user.id} targetName={candidate.user.name} onClose={() => setReportUserModal(false)} />}
     </main>
   );
 }

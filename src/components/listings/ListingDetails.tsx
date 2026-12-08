@@ -27,6 +27,7 @@ export function ListingDetails({
   const [currentReviews, setCurrentReviews] = useState(reviews);
   const [ratingModal, setRatingModal] = useState(false);
   const [reportModal, setReportModal] = useState(false);
+  const [reportedUser, setReportedUser] = useState(false);
   const [reportedReviewId, setReportedReviewId] = useState<string | null>(null);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -40,6 +41,7 @@ export function ListingDetails({
   const ownReview = currentReviews.find((review) => review.userId === user.id);
   const canRate = role === "student" && currentListing.ownerId !== user.id;
   const canMessage = role === "student" && currentListing.ownerId !== user.id;
+  const ownerName = currentListing.contact.split(" · ")[0] || "listing owner";
 
   useEffect(() => {
     recordRecentlyViewed(currentListing.id);
@@ -198,6 +200,9 @@ export function ListingDetails({
             </Button>
           )}
           <Button disabled={role !== "student"} variant="outline" onClick={() => setReportModal(true)}>Report this listing</Button>
+          <Button disabled={role !== "student" || currentListing.ownerId === user.id} variant="outline" aria-label={`Report user ${ownerName}`} onClick={() => setReportedUser(true)}>
+            <Flag size={16} /> Report {ownerName}
+          </Button>
           <Button variant="ghost" onClick={() => {
             toggleCompare(currentListing.id);
             showToast(compareIds.includes(currentListing.id) ? "Removed from compare." : "Added to compare.");
@@ -258,6 +263,7 @@ export function ListingDetails({
         </Modal>
       )}
       {reportModal && <ReportModal targetType="listing" targetId={currentListing.id} listingId={currentListing.id} onClose={() => setReportModal(false)} />}
+      {reportedUser && <ReportModal targetType="user" targetId={currentListing.ownerId} targetName={ownerName} onClose={() => setReportedUser(false)} />}
       {reportedReviewId && <ReportModal targetType="review" targetId={reportedReviewId} listingId={currentListing.id} onClose={() => setReportedReviewId(null)} />}
     </main>
   );
