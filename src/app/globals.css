@@ -3954,6 +3954,14 @@ h3 {
   margin-bottom: 12px;
 }
 
+.listing-insights {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--mid);
+  font-size: 11px;
+}
+
 .needs-update-banner {
   display: flex;
   flex-wrap: wrap;

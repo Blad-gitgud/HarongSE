@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -9,7 +9,7 @@ import { Banner, Button, Chip, Modal, PhotoPlaceholder, StarRating, VacancyChip,
 import { useAppState } from "@/components/ui/AppState";
 import { ReportModal } from "@/components/listings/ReportModal";
 import { copyCurrentPageLink } from "@/lib/share";
-import { distanceInKm, findOrCreateThread, getListing, getReviews, saveReview } from "@/lib/api";
+import { distanceInKm, findOrCreateThread, getListing, getReviews, recordListingView, saveReview } from "@/lib/api";
 import { formatListingUpdatedAt } from "@/lib/listing-freshness";
 import type { Listing, Review } from "@/types";
 
@@ -32,6 +32,7 @@ export function ListingDetails({
   const [comment, setComment] = useState("");
   const [savingRating, setSavingRating] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const countedViewFor = useRef<string | null>(null);
   const photos = currentListing.photos ?? [];
 
   const distance = distanceInKm(currentListing.lat, currentListing.lng);
@@ -42,7 +43,13 @@ export function ListingDetails({
 
   useEffect(() => {
     recordRecentlyViewed(currentListing.id);
-  }, [currentListing.id, recordRecentlyViewed]);
+    if (role !== "student" || countedViewFor.current === currentListing.id) return;
+    countedViewFor.current = currentListing.id;
+    void recordListingView(currentListing.id, user.id).catch((error: unknown) => {
+      countedViewFor.current = null;
+      showToast(error instanceof Error ? error.message : "Unable to record listing view.");
+    });
+  }, [currentListing.id, recordRecentlyViewed, role, showToast, user.id]);
 
   const movePhoto = (offset: -1 | 1) => {
     if (photos.length > 1) {

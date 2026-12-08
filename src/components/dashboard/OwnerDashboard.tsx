@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
+import { Eye, EyeOff, MessageCircle, Pencil, Plus, Trash2 } from "lucide-react";
 import { useAppState } from "@/components/ui/AppState";
 import { Button, Card, Chip, EmptyState, Modal, PhotoPlaceholder, Skeleton, StarRating, VacancyChip, useToast } from "@/components/ui";
 import { getOwnerListings, removeListing, saveListing } from "@/lib/api";
@@ -119,7 +119,7 @@ export function OwnerDashboard() {
                     {listing.hidden ? <><EyeOff size={13} /> Hidden</> : <><Eye size={13} /> Visible</>}
                   </Chip>
                 </div>
-                <div className="owner-listing-meta"><VacancyChip vacancy={listing.vacancy} /><StarRating rating={listing.rating} count={listing.ratingCount} /></div>
+                <div className="owner-listing-meta"><VacancyChip vacancy={listing.vacancy} /><StarRating rating={listing.rating} count={listing.ratingCount} /><span className="listing-insights"><Eye size={14} /> {listing.views ?? 0} views</span><span className="listing-insights"><MessageCircle size={14} /> {listing.inquiries ?? 0} inquiries</span></div>
                 {isListingStale(listing.updatedAt) && <Chip className="needs-update-chip">Needs update</Chip>}
                 {listing.hidden && (
                   <div className="hidden-listing-banner">

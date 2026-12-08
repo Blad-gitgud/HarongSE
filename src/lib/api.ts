@@ -260,12 +260,53 @@ export async function getOwnerListings(ownerId: string): Promise<Listing[]> {
   await Promise.resolve();
   return loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS)
     .filter((listing) => listing.ownerId === ownerId)
-    .map(withListingPhotos);
+    .map(withListingPhotos)
+    .map(withListingInsights);
 }
 
 function withListingPhotos(listing: Listing): Listing {
   const photos = loadListingPhotos(listing.id);
   return photos.length ? { ...listing, photos } : listing;
+}
+
+function loadListingInsights(): Record<string, { views: number; inquiries: number }> {
+  const stored = loadFromStorage<unknown>(DEMO_STORAGE_KEYS.listingInsights, {});
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {};
+  return Object.fromEntries(Object.entries(stored).map(([id, value]) => {
+    const insight = value && typeof value === "object" ? value as Record<string, unknown> : {};
+    return [id, {
+      views: typeof insight.views === "number" && Number.isFinite(insight.views) ? Math.max(0, insight.views) : 0,
+      inquiries: typeof insight.inquiries === "number" && Number.isFinite(insight.inquiries) ? Math.max(0, insight.inquiries) : 0,
+    }];
+  }));
+}
+
+function incrementListingInsight(listingId: string, key: "views" | "inquiries"): void {
+  const insights = loadListingInsights();
+  const current = insights[listingId] ?? { views: 0, inquiries: 0 };
+  if (!saveToStorage(DEMO_STORAGE_KEYS.listingInsights, {
+    ...insights,
+    [listingId]: { ...current, [key]: current[key] + 1 },
+  })) {
+    throw new Error("Listing insights could not be saved in this browser.");
+  }
+}
+
+function withListingInsights(listing: Listing): Listing {
+  const insight = loadListingInsights()[listing.id] ?? { views: 0, inquiries: 0 };
+  return { ...listing, ...insight };
+}
+
+export async function recordListingView(listingId: string, studentId: string): Promise<void> {
+  await Promise.resolve();
+  const student = getDemoUsers().find((user) => user.id === studentId);
+  const listing = loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS)
+    .find((item) => item.id === listingId && !item.hidden);
+  if (!student || student.role !== "student" || student.suspended) {
+    throw new Error("Only active students can add listing views.");
+  }
+  if (!listing) throw new Error("This listing is not available.");
+  incrementListingInsight(listingId, "views");
 }
 
 export async function saveListing(
@@ -590,6 +631,7 @@ export async function findOrCreateThread(
     unreadFor: [],
   };
   persistCollection(DEMO_STORAGE_KEYS.threads, [...threads, thread]);
+  incrementListingInsight(listingId, "inquiries");
   notifyDemoStateChanged();
   return thread;
 }

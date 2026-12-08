@@ -36,10 +36,11 @@ All people, listings, prices, ratings, conversations, and reports are fictional.
 2. Select **Create a listing**, complete the required details, choose a street, and move the map pin.
 3. Publish, edit the listing, and update its vacancy from the dashboard. Cards and details show when a listing was last updated; the NCF Nest sample is intentionally stale. **[Doc]**
 4. On a stale listing, use **Confirm still available** to clear its nudge, or open **Update vacancy**. The banner counts listings that need attention. **[Doc]**
-5. Upload up to four JPG, PNG, or WebP photos, reorder them to choose the cover, and remove any photo before saving. Photos are resized and location data is removed before storage. **[Doc]**
-6. Switch to **Student → Charlie** to see it in Browse.
-7. Open a listing to browse its photos with the carousel, thumbnails, and keyboard arrows. Cards show the cover photo. **[Doc]**
-8. Return as Tim and remove the listing when finished. To demonstrate automatic review flags, include a phrase such as “pay first” in a listing name.
+5. Student views and newly created inquiry threads increment local counters shown on each owner listing row. **[Extra]**
+6. Upload up to four JPG, PNG, or WebP photos, reorder them to choose the cover, and remove any photo before saving. Photos are resized and location data is removed before storage. **[Doc]**
+7. Switch to **Student → Charlie** to see it in Browse.
+8. Open a listing to browse its photos with the carousel, thumbnails, and keyboard arrows. Cards show the cover photo. **[Doc]**
+9. Return as Tim and remove the listing when finished. To demonstrate automatic review flags, include a phrase such as “pay first” in a listing name.
 
 ## 4. Moderation
 
