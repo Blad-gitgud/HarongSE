@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Flag, Pencil } from "lucide-react";
+import { ArrowLeft, Flag, Pencil, Share2 } from "lucide-react";
 import { Avatar } from "@/components/roommates/RoommateDirectory";
 import { ReportModal } from "@/components/listings/ReportModal";
 import { useAppState } from "@/components/ui/AppState";
 import { Button, Card, EmptyState, Skeleton, useToast } from "@/components/ui";
 import { getListing, getMatchCandidates, getRoommateListing } from "@/lib/api";
+import { copyCurrentPageLink } from "@/lib/share";
 import { HABIT_OPTIONS } from "@/lib/matching";
 import type { Listing, MatchCandidate, RoommateListing } from "@/types";
 
@@ -71,6 +72,16 @@ export function RoommateDetail() {
           {user.id === roommate.userId && (
             <Link href={`/roommates/${roommate.id}/edit`} className="button button-outline"><Pencil size={16} /> Edit listing</Link>
           )}
+          <Button variant="outline" onClick={async () => {
+            try {
+              await copyCurrentPageLink();
+              showToast("Roommate listing link copied.");
+            } catch (error) {
+              showToast(error instanceof Error ? error.message : "Unable to copy the roommate listing link.");
+            }
+          }}>
+            <Share2 size={16} /> Copy link
+          </Button>
         </header>
         <div className="roommate-detail-grid">
           <section>

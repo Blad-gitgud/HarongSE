@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, Heart, MapPin, MessageCircle, Scale, Star } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Heart, MapPin, MessageCircle, Scale, Share2, Star } from "lucide-react";
 import { Banner, Button, Chip, Modal, PhotoPlaceholder, StarRating, VacancyChip, useToast } from "@/components/ui";
 import { useAppState } from "@/components/ui/AppState";
 import { ReportModal } from "@/components/listings/ReportModal";
+import { copyCurrentPageLink } from "@/lib/share";
 import { distanceInKm, findOrCreateThread, getListing, getReviews, saveReview } from "@/lib/api";
 import type { Listing, Review } from "@/types";
 
@@ -141,6 +142,16 @@ export function ListingDetails({
           }}>
             <Scale size={17} />
             {compareIds.includes(currentListing.id) ? "Remove from compare" : "Add to compare"}
+          </Button>
+          <Button variant="outline" onClick={async () => {
+            try {
+              await copyCurrentPageLink();
+              showToast("Listing link copied.");
+            } catch (error) {
+              showToast(error instanceof Error ? error.message : "Unable to copy the listing link.");
+            }
+          }}>
+            <Share2 size={17} /> Copy link
           </Button>
           <p className="safe-note">Never send a deposit before verifying the place and meeting safely.</p>
         </aside>
