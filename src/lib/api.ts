@@ -26,6 +26,7 @@ import type {
   MessageThread,
   ModerationDecision,
   ModerationLog,
+  DemoNotification,
 } from "@/types";
 import {
   DEMO_STORAGE_KEYS,
@@ -43,6 +44,7 @@ import {
   type ModerationState,
 } from "@/lib/moderation";
 import { canMessageListing, clearUnreadForUser, findThreadForListing } from "@/lib/messages";
+import { buildNotifications, type NotificationState } from "@/lib/notifications";
 
 export interface ListingFilters {
   q?: string;
@@ -528,7 +530,24 @@ export function getModerationState(): ModerationState {
   };
 }
 
-function persistModerationState(state: ModerationState): void {
+function toNotificationState(state: ModerationState): NotificationState {
+  return {
+    listings: state.listings,
+    messages: state.messages ?? [],
+    reports: state.reports,
+    reviews: state.reviews ?? [],
+    log: state.log,
+  };
+}
+
+function appendNotificationChanges(previous: ModerationState, next: ModerationState): void {
+  const created = buildNotifications(toNotificationState(previous), toNotificationState(next));
+  if (!created.length) return;
+  const notifications = loadCollection<DemoNotification>(DEMO_STORAGE_KEYS.notifications, []);
+  persistCollection(DEMO_STORAGE_KEYS.notifications, [...notifications, ...created]);
+}
+
+function persistModerationState(state: ModerationState, previousState?: ModerationState): void {
   for (const listing of state.listings) {
     const result = saveListingPhotos(listing.id, listing.photos ?? []);
     if (result !== "saved") {
@@ -547,6 +566,7 @@ function persistModerationState(state: ModerationState): void {
   persistCollection(DEMO_STORAGE_KEYS.accounts, state.users);
   persistCollection(DEMO_STORAGE_KEYS.moderationLog, state.log);
   if (state.reviews) persistCollection(DEMO_STORAGE_KEYS.reviews, state.reviews);
+  if (previousState) appendNotificationChanges(previousState, state);
   notifyDemoStateChanged();
 }
 
@@ -558,7 +578,11 @@ export async function makeModerationDecision(
   photoIndex?: number,
 ): Promise<void> {
   await Promise.resolve();
-  persistModerationState(applyDecision(getModerationState(), reportId, decision, note, adminId, photoIndex));
+  const previousState = getModerationState();
+  persistModerationState(
+    applyDecision(previousState, reportId, decision, note, adminId, photoIndex),
+    previousState,
+  );
 }
 
 export async function beginReportReview(reportId: string, adminId: string): Promise<void> {
@@ -572,11 +596,12 @@ export async function restoreListing(
   adminId: string,
 ): Promise<void> {
   await Promise.resolve();
-  const state = restoreHiddenListing(getModerationState(), listingId, note, adminId);
+  const previousState = getModerationState();
+  const state = restoreHiddenListing(previousState, listingId, note, adminId);
   persistModerationState({
     ...state,
     reports: state.reports.filter((report) => !report.id.startsWith("restore-")),
-  });
+  }, previousState);
 }
 
 export async function updateAccountStatus(
@@ -676,6 +701,7 @@ export async function sendThreadMessage(
     body: text,
     createdAt: new Date().toISOString(),
   };
+  const previousState = getModerationState();
   persistCollection(DEMO_STORAGE_KEYS.messages, [
     ...loadCollection(DEMO_STORAGE_KEYS.messages, MESSAGES),
     message,
@@ -687,6 +713,7 @@ export async function sendThreadMessage(
         unreadFor: [...new Set([...item.unreadFor.filter((id) => id !== senderId), recipientId])],
       }
     : item));
+  appendNotificationChanges(previousState, getModerationState());
   notifyDemoStateChanged();
   return message;
 }
@@ -822,6 +849,8 @@ export async function saveReview(
     throw new Error("Choose a rating from 1 to 5 stars.");
   }
   const reviews = loadCollection(DEMO_STORAGE_KEYS.reviews, REVIEWS);
+  const existingReview = reviews.find((item) => item.listingId === listingId && item.userId === user.id);
+  const previousState = getModerationState();
   const review: Review = {
     id: createId("review"),
     listingId,
@@ -849,6 +878,25 @@ export async function saveReview(
       ? { ...updatedListing, photos: undefined, views: undefined, inquiries: undefined }
       : item),
   );
+  if (!existingReview) appendNotificationChanges(previousState, getModerationState());
   notifyDemoStateChanged();
   return review;
+}
+
+export function getUserNotifications(userId: string): DemoNotification[] {
+  return loadCollection<DemoNotification>(DEMO_STORAGE_KEYS.notifications, [])
+    .filter((item) => item.userId === userId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function getUnreadNotificationCount(userId: string): number {
+  return getUserNotifications(userId).filter((item) => !item.readAt).length;
+}
+
+export function markAllNotificationsAsRead(userId: string): void {
+  const readAt = new Date().toISOString();
+  const notifications = loadCollection<DemoNotification>(DEMO_STORAGE_KEYS.notifications, []);
+  persistCollection(DEMO_STORAGE_KEYS.notifications, notifications.map((item) =>
+    item.userId === userId && !item.readAt ? { ...item, readAt } : item));
+  notifyDemoStateChanged();
 }

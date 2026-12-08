@@ -2,8 +2,41 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BedDouble, Heart, House, Mail, Shield, UserRound, Users } from "lucide-react";
+import { useCallback, useSyncExternalStore } from "react";
+import { BedDouble, Bell, Heart, House, Mail, Shield, UserRound, Users } from "lucide-react";
 import { useAppState } from "@/components/ui/AppState";
+import { getUnreadNotificationCount } from "@/lib/api";
+
+function useUnreadNotifications(userId: string): number {
+  const subscribe = useCallback((listener: () => void) => {
+    window.addEventListener("storage", listener);
+    window.addEventListener("harong:storage", listener);
+    return () => {
+      window.removeEventListener("storage", listener);
+      window.removeEventListener("harong:storage", listener);
+    };
+  }, []);
+  const getSnapshot = useCallback(() => getUnreadNotificationCount(userId), [userId]);
+  return useSyncExternalStore(subscribe, getSnapshot, () => 0);
+}
+
+function NotificationLink({ userId, mobile = false }: { userId: string; mobile?: boolean }) {
+  const pathname = usePathname();
+  const unreadCount = useUnreadNotifications(userId);
+  const active = pathname === "/notifications";
+  return (
+    <Link
+      href="/notifications"
+      className={mobile ? `bottom-nav-item ${active ? "active" : ""}` : `notification-nav-link ${active ? "active" : ""}`}
+      aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
+      aria-current={active ? "page" : undefined}
+    >
+      <Bell size={mobile ? 19 : 18} aria-hidden="true" />
+      {mobile && <span>Alerts</span>}
+      {unreadCount > 0 && <span className="nav-count-badge" aria-hidden="true">{unreadCount}</span>}
+    </Link>
+  );
+}
 
 const STUDENT_ITEMS = [
   { label: "Browse", href: "/listings", icon: House },
@@ -22,7 +55,7 @@ const ADMIN_ITEMS = [
 ];
 
 export function TopNav() {
-  const { role, savedIds } = useAppState();
+  const { role, savedIds, user } = useAppState();
   const pathname = usePathname();
   const items = role === "student" ? STUDENT_ITEMS : role === "admin" ? ADMIN_ITEMS : OWNER_ITEMS;
 
@@ -44,6 +77,7 @@ export function TopNav() {
             </Link>
           ))}
         </nav>
+        <NotificationLink userId={user.id} />
         <span className="nav-profile" aria-label={`${role} demo profile`}>
           <UserRound size={18} />
         </span>
@@ -53,7 +87,7 @@ export function TopNav() {
 }
 
 export function BottomNav() {
-  const { role, savedIds } = useAppState();
+  const { role, savedIds, user } = useAppState();
   const pathname = usePathname();
   const items = role === "student" ? STUDENT_ITEMS : role === "admin" ? ADMIN_ITEMS : OWNER_ITEMS;
 
@@ -82,6 +116,7 @@ export function BottomNav() {
           </Link>
         );
       })}
+      <NotificationLink userId={user.id} mobile />
     </nav>
   );
 }

@@ -168,3 +168,21 @@ export interface ModerationLog {
   note: string;
   createdAt: string;
 }
+
+export type NotificationKind =
+  | "new_message"
+  | "listing_hidden"
+  | "listing_restored"
+  | "report_reviewed"
+  | "new_rating";
+
+export interface DemoNotification {
+  id: string;
+  userId: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  href: string;
+  createdAt: string;
+  readAt?: string;
+}
