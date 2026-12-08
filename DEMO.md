@@ -37,7 +37,8 @@ All people, listings, prices, ratings, conversations, and reports are fictional.
 3. Publish, edit the listing, and update its vacancy from the dashboard.
 4. Upload up to four JPG, PNG, or WebP photos, reorder them to choose the cover, and remove any photo before saving. Photos are resized and location data is removed before storage. **[Doc]**
 5. Switch to **Student → Charlie** to see it in Browse.
-6. Return as Tim and remove the listing when finished. To demonstrate automatic review flags, include a phrase such as “pay first” in a listing name.
+6. Open a listing to browse its photos with the carousel, thumbnails, and keyboard arrows. Cards show the cover photo. **[Doc]**
+7. Return as Tim and remove the listing when finished. To demonstrate automatic review flags, include a phrase such as “pay first” in a listing name.
 
 ## 4. Moderation
 

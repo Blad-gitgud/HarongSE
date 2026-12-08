@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, Heart, MapPin, MessageCircle, Scale, Share2, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, Heart, MapPin, MessageCircle, Scale, Share2, Star } from "lucide-react";
 import { Banner, Button, Chip, Modal, PhotoPlaceholder, StarRating, VacancyChip, useToast } from "@/components/ui";
 import { useAppState } from "@/components/ui/AppState";
 import { ReportModal } from "@/components/listings/ReportModal";
@@ -28,6 +29,8 @@ export function ListingDetails({
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [savingRating, setSavingRating] = useState(false);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const photos = currentListing.photos ?? [];
 
   const distance = distanceInKm(currentListing.lat, currentListing.lng);
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${currentListing.lat},${currentListing.lng}`;
@@ -39,15 +42,63 @@ export function ListingDetails({
     recordRecentlyViewed(currentListing.id);
   }, [currentListing.id, recordRecentlyViewed]);
 
+  const movePhoto = (offset: -1 | 1) => {
+    if (photos.length > 1) {
+      setPhotoIndex((current) => (current + offset + photos.length) % photos.length);
+    }
+  };
+
   return (
     <main className="content-container detail-page">
       <Link href="/listings" className="back-link"><ArrowLeft size={16} /> Back to listings</Link>
       <div className="detail-layout">
         <div className="detail-main">
-          <div className="detail-gallery">
-            <PhotoPlaceholder className="detail-photo detail-photo-main" />
-            <PhotoPlaceholder className="detail-photo detail-photo-secondary" />
-            <PhotoPlaceholder className="detail-photo detail-photo-secondary" />
+          <div
+            className="detail-gallery"
+            role="region"
+            aria-label={`${currentListing.name} photo gallery`}
+            tabIndex={photos.length > 1 ? 0 : undefined}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowLeft") movePhoto(-1);
+              if (event.key === "ArrowRight") movePhoto(1);
+            }}
+          >
+            <div className="detail-gallery-stage">
+              {photos.length ? (
+                <Image
+                  className="detail-gallery-image"
+                  src={photos[photoIndex]}
+                  alt={currentListing.name}
+                  fill
+                  priority
+                  unoptimized
+                  sizes="(max-width: 767px) 100vw, 75vw"
+                />
+              ) : <PhotoPlaceholder className="detail-photo detail-photo-main" />}
+              {photos.length > 1 && (
+                <>
+                  <button type="button" className="gallery-arrow gallery-previous" aria-label="Previous photo" onClick={() => movePhoto(-1)}><ChevronLeft size={18} /></button>
+                  <button type="button" className="gallery-arrow gallery-next" aria-label="Next photo" onClick={() => movePhoto(1)}><ArrowRight size={18} /></button>
+                  <span className="gallery-counter" aria-live="polite">{photoIndex + 1} / {photos.length}</span>
+                </>
+              )}
+            </div>
+            {photos.length > 1 && (
+              <div className="detail-gallery-thumbnails" aria-label="Choose a photo">
+                {photos.map((photo, index) => (
+                  <button
+                    type="button"
+                    className={`gallery-thumbnail ${index === photoIndex ? "is-current" : ""}`}
+                    key={`${index}-${photo.slice(0, 32)}`}
+                    aria-label={`Show photo ${index + 1}`}
+                    aria-current={index === photoIndex ? "true" : undefined}
+                    onClick={() => setPhotoIndex(index)}
+                  >
+                    <Image src={photo} alt="" width={100} height={72} unoptimized />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div className="detail-title-row">
             <div>

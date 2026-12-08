@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { Heart, MapPin } from "lucide-react";
 import { useAppState } from "@/components/ui/AppState";
 import { Checkbox, Chip, PhotoPlaceholder, StarRating, VacancyChip } from "@/components/ui";
@@ -13,7 +14,9 @@ export function ListingCard({ listing }: { listing: Listing }) {
   return (
     <article className="listing-card card">
       <Link href={`/listings/${listing.id}`} className="listing-image-link" aria-label={`View ${listing.name}`}>
-        <PhotoPlaceholder className="listing-photo" />
+        {listing.photos?.[0]
+          ? <Image className="listing-photo listing-photo-image" src={listing.photos[0]} alt={listing.name} width={480} height={320} unoptimized />
+          : <PhotoPlaceholder className="listing-photo" />}
       </Link>
       <div className="listing-card-body">
         <div className="listing-card-heading">
