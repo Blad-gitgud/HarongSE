@@ -10,6 +10,7 @@ import { useAppState } from "@/components/ui/AppState";
 import { ReportModal } from "@/components/listings/ReportModal";
 import { copyCurrentPageLink } from "@/lib/share";
 import { distanceInKm, findOrCreateThread, getListing, getReviews, saveReview } from "@/lib/api";
+import { formatListingUpdatedAt } from "@/lib/listing-freshness";
 import type { Listing, Review } from "@/types";
 
 export function ListingDetails({
@@ -108,6 +109,7 @@ export function ListingDetails({
                 <Chip><MapPin size={14} />{currentListing.street}</Chip>
                 <StarRating rating={currentListing.rating} count={currentListing.ratingCount} />
                 <VacancyChip vacancy={currentListing.vacancy} />
+                <span className="listing-updated-at">{formatListingUpdatedAt(currentListing.updatedAt)}</span>
               </div>
             </div>
             <p className="detail-price">₱{currentListing.price.toLocaleString()}<span>/ month</span></p>

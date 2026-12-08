@@ -39,7 +39,7 @@ export const LISTINGS: Listing[] = [
     vacancy: "Available",
     rating: 4.8,
     ratingCount: 18,
-    updatedAt: "2026-12-07T10:00:00.000Z",
+    updatedAt: "2026-10-15T10:00:00.000Z",
     lat: 13.6231,
     lng: 123.1954,
     contact: "Tim · 0917 000 0101",

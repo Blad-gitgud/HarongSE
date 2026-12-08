@@ -282,16 +282,17 @@ export async function saveListing(
   if (existing && existing.ownerId !== owner.id) {
     throw new Error("You can only edit your own listings.");
   }
-  const photos = listing.photos ?? loadListingPhotos(listing.id);
+  const updatedListing = { ...listing, updatedAt: new Date().toISOString() };
+  const photos = updatedListing.photos ?? loadListingPhotos(updatedListing.id);
   const photoSaveResult = saveListingPhotos(listing.id, photos);
   if (photoSaveResult === "budget-exceeded") {
     throw new Error("Photo storage is full in this demo. Remove a photo or use smaller images.");
   }
   if (photoSaveResult === "too-many") throw new Error("Choose up to 4 photos.");
   if (photoSaveResult !== "saved") throw new Error("Photos could not be saved in this browser.");
-  const listingToPersist = { ...listing, photos: undefined, views: undefined, inquiries: undefined };
+  const listingToPersist = { ...updatedListing, photos: undefined, views: undefined, inquiries: undefined };
   const flags = evaluateListingFlags(
-    listing,
+    updatedListing,
     listings.filter((item) => item.id !== listing.id),
     USERS,
   );

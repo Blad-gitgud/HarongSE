@@ -1929,6 +1929,12 @@ h3 {
   font-size: 11px;
 }
 
+.listing-updated-at {
+  margin: 5px 0 0;
+  color: var(--mid);
+  font-size: 11px;
+}
+
 .listing-card-bottom {
   display: flex;
   align-items: flex-end;

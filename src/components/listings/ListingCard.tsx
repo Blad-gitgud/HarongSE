@@ -6,6 +6,7 @@ import { Heart, MapPin } from "lucide-react";
 import { useAppState } from "@/components/ui/AppState";
 import { Checkbox, Chip, PhotoPlaceholder, StarRating, VacancyChip } from "@/components/ui";
 import { distanceInKm } from "@/lib/api";
+import { formatListingUpdatedAt } from "@/lib/listing-freshness";
 import type { Listing } from "@/types";
 
 export function ListingCard({ listing }: { listing: Listing }) {
@@ -28,6 +29,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
               <Chip><MapPin size={13} aria-hidden="true" />{listing.street}</Chip>
               <span>{distance} m from NCF</span>
             </div>
+            <p className="listing-updated-at">{formatListingUpdatedAt(listing.updatedAt)}</p>
           </div>
           <VacancyChip vacancy={listing.vacancy} />
         </div>
