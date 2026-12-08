@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LISTINGS, USERS } from "@/data/demo";
 import { applyAccountDecision, applyDecision, markReportUnderReview, restoreHiddenListing, type ModerationState } from "@/lib/moderation";
-import type { Report } from "@/types";
+import type { Report, Review } from "@/types";
 
 function fixture(): ModerationState {
   const listing = { ...LISTINGS[0] };
@@ -54,6 +54,35 @@ describe("moderation decisions", () => {
     expect(result.log).toHaveLength(1);
     expect(result.log[0].action).toBe("remove_photo");
     expect(result.log[0].listingId).toBe(state.listings[0].id);
+  });
+
+  it("removes a reported review, recalculates the listing average, and logs once", () => {
+    const state = fixture();
+    const listingId = state.listings[0].id;
+    const reviews: Review[] = [
+      { id: "review-a", listingId, author: "A", rating: 5, comment: "Great", createdAt: "2026-12-01" },
+      { id: "review-b", listingId, author: "B", rating: 1, comment: "Reported", createdAt: "2026-12-02" },
+      { id: "review-c", listingId, author: "C", rating: 4, comment: "Good", createdAt: "2026-12-03" },
+    ];
+    state.reviews = reviews;
+    state.listings[0] = { ...state.listings[0], rating: 10 / 3, ratingCount: 3 };
+    state.reports[0] = {
+      ...state.reports[0],
+      targetType: "review",
+      kind: "review",
+      targetId: "review-b",
+      reviewId: "review-b",
+      quotedReview: "Reported",
+    };
+
+    const result = applyDecision(state, "report-1", "remove_review", "Removed inappropriate review.", "ava");
+    expect(result.reviews?.find((item) => item.id === "review-b")?.hidden).toBe(true);
+    expect(result.listings[0].rating).toBe(4.5);
+    expect(result.listings[0].ratingCount).toBe(2);
+    expect(result.reports[0].status).toBe("resolved");
+    expect(result.log).toHaveLength(1);
+    expect(result.log[0].action).toBe("remove_review");
+    expect(result.log[0].targetId).toBe("review-b");
   });
 
   it("suspends and reactivates an owner, hiding and restoring moderated listings", () => {

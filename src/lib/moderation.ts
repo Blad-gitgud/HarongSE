@@ -5,6 +5,7 @@ import type {
   ModerationDecision,
   ModerationLog,
   Report,
+  Review,
   RoommateListing,
   User,
 } from "@/types";
@@ -17,6 +18,7 @@ export interface ModerationState {
   roommateListings?: RoommateListing[];
   messages?: Message[];
   threads?: MessageThread[];
+  reviews?: Review[];
 }
 
 function createLog(
@@ -52,6 +54,31 @@ export function applyDecision(
   const listingId = report?.listingId ??
     (report?.targetType === "listing" ? report.targetId : undefined);
   const listing = listingId ? state.listings.find((item) => item.id === listingId) : undefined;
+
+  if (decision === "remove_review") {
+    if (!report || report.kind !== "review" || !state.reviews) {
+      throw new Error("The reported review could not be found.");
+    }
+    const reviewId = report.reviewId ?? report.targetId;
+    const review = state.reviews.find((item) => item.id === reviewId && !item.hidden);
+    if (!review || !listing) throw new Error("The reported review could not be found.");
+    const reviews = state.reviews.map((item) => item.id === review.id ? { ...item, hidden: true } : item);
+    const visibleListingReviews = reviews.filter((item) => item.listingId === listing.id && !item.hidden);
+    const rating = visibleListingReviews.length
+      ? visibleListingReviews.reduce((total, item) => total + item.rating, 0) / visibleListingReviews.length
+      : 0;
+    return {
+      ...state,
+      reviews,
+      listings: state.listings.map((item) => item.id === listing.id
+        ? { ...item, rating, ratingCount: visibleListingReviews.length }
+        : item),
+      reports: state.reports.map((item) => item.id === reportId
+        ? { ...item, status: "resolved" }
+        : item),
+      log: [...state.log, createLog("remove_review", "review", review.id, note.trim(), adminId, listing.id)],
+    };
+  }
 
   if (decision === "remove_photo") {
     if (!report || !listing) throw new Error("The reported listing could not be found.");

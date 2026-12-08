@@ -13,6 +13,12 @@ export const REPORT_REASONS = [
   "Already taken",
   "Other",
 ] as const;
+export const REVIEW_REPORT_REASONS = [
+  "Harassment or abuse",
+  "Not about this place",
+  "Spam",
+  "Inappropriate content",
+] as const;
 
 export function ReportModal({
   targetType,
@@ -29,7 +35,9 @@ export function ReportModal({
   const showToast = useToast();
   const [existingReport, setExistingReport] = useState(false);
   const [checking, setChecking] = useState(true);
-  const [reason, setReason] = useState<string>(REPORT_REASONS[0]);
+  const [reason, setReason] = useState<string>(
+    targetType === "review" ? REVIEW_REPORT_REASONS[0] : REPORT_REASONS[0],
+  );
   const [details, setDetails] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -52,10 +60,10 @@ export function ReportModal({
   }, [showToast, targetId, targetType, user.id]);
 
   return (
-    <Modal title={targetType === "listing" ? "Report this listing" : "Report this roommate listing"} onClose={onClose}>
+    <Modal title={targetType === "review" ? "Report this review" : targetType === "listing" ? "Report this listing" : "Report this roommate listing"} onClose={onClose}>
       {checking ? <p>Checking your reports…</p> : existingReport ? (
         <div className="already-reported" role="status">
-          You already reported this listing. An administrator is reviewing it.
+          You already reported this {targetType === "review" ? "review" : "listing"}. An administrator is reviewing it.
         </div>
       ) : role !== "student" ? (
         <p>Only students can submit reports in this demo.</p>
@@ -65,7 +73,7 @@ export function ReportModal({
           setSaving(true);
           try {
             const saved = await saveUserReport(targetType, targetId, listingId, user.id, reason, details.trim());
-            showToast(saved ? "Your report was submitted." : "You already reported this listing.");
+            showToast(saved ? "Your report was submitted." : `You already reported this ${targetType === "review" ? "review" : "listing"}.`);
             onClose();
           } catch (error) {
             showToast(error instanceof Error ? error.message : "Unable to submit your report.");
@@ -76,7 +84,7 @@ export function ReportModal({
           <p>Choose the reason that best describes your concern.</p>
           <fieldset className="report-reasons">
             <legend>Reason</legend>
-            {REPORT_REASONS.map((item) => (
+            {(targetType === "review" ? REVIEW_REPORT_REASONS : REPORT_REASONS).map((item) => (
               <label className="report-reason" key={item}>
                 <input type="radio" name="report-reason" value={item} checked={reason === item} onChange={() => setReason(item)} />
                 <span>{item}</span>

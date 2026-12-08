@@ -252,7 +252,7 @@ export async function getListing(id: string): Promise<Listing | null> {
 export async function getReviews(listingId: string): Promise<Review[]> {
   await Promise.resolve();
   return loadCollection(DEMO_STORAGE_KEYS.reviews, REVIEWS)
-    .filter((review) => review.listingId === listingId)
+    .filter((review) => review.listingId === listingId && !review.hidden)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -468,6 +468,7 @@ export function getModerationState(): ModerationState {
     roommateListings: loadCollection(DEMO_STORAGE_KEYS.roommateListings, ROOMMATE_LISTINGS),
     messages: loadCollection(DEMO_STORAGE_KEYS.messages, MESSAGES),
     threads: loadCollection(DEMO_STORAGE_KEYS.threads, MESSAGE_THREADS),
+    reviews: loadCollection<Review>(DEMO_STORAGE_KEYS.reviews, REVIEWS),
   };
 }
 
@@ -489,6 +490,7 @@ function persistModerationState(state: ModerationState): void {
   persistCollection(DEMO_STORAGE_KEYS.reports, state.reports);
   persistCollection(DEMO_STORAGE_KEYS.accounts, state.users);
   persistCollection(DEMO_STORAGE_KEYS.moderationLog, state.log);
+  if (state.reviews) persistCollection(DEMO_STORAGE_KEYS.reviews, state.reviews);
   notifyDemoStateChanged();
 }
 
@@ -712,8 +714,13 @@ export async function saveUserReport(
   await Promise.resolve();
   const reporter = getDemoUsers().find((user) => user.id === reporterId);
   if (reporter?.role !== "student" || reporter.suspended) {
-    throw new Error("Only students can submit listing reports.");
+    throw new Error("Only students can submit reports.");
   }
+  const review = targetType === "review"
+    ? loadCollection<Review>(DEMO_STORAGE_KEYS.reviews, REVIEWS)
+      .find((item) => item.id === targetId && item.listingId === listingId && !item.hidden)
+    : undefined;
+  if (targetType === "review" && !review) throw new Error("This review is not available.");
   const reports = loadCollection<Report>(DEMO_STORAGE_KEYS.reports, []);
   const duplicate = reports.some(
     (report) =>
@@ -726,8 +733,11 @@ export async function saveUserReport(
   const report: Report = {
     id: createId("user-report"),
     targetType,
+    kind: targetType === "review" ? "review" : undefined,
     targetId,
     listingId,
+    reviewId: targetType === "review" ? targetId : undefined,
+    quotedReview: review?.comment,
     reporterId,
     source: "user",
     reason: [reason],
@@ -769,7 +779,7 @@ export async function saveReview(
     review,
   ];
   const listings = loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS);
-  const listingReviews = updatedReviews.filter((item) => item.listingId === listingId);
+  const listingReviews = updatedReviews.filter((item) => item.listingId === listingId && !item.hidden);
   const updatedListing = {
     ...listing,
     rating: listingReviews.reduce((total, item) => total + item.rating, 0) / listingReviews.length,
@@ -778,7 +788,9 @@ export async function saveReview(
   persistCollection(DEMO_STORAGE_KEYS.reviews, updatedReviews);
   persistCollection(
     DEMO_STORAGE_KEYS.listings,
-    listings.map((item) => item.id === listingId ? updatedListing : item),
+    listings.map((item) => item.id === listingId
+      ? { ...updatedListing, photos: undefined, views: undefined, inquiries: undefined }
+      : item),
   );
   notifyDemoStateChanged();
   return review;

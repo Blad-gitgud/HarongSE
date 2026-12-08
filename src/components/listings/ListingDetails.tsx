@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, Heart, MapPin, MessageCircle, Scale, Share2, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, Flag, Heart, MapPin, MessageCircle, Scale, Share2, Star } from "lucide-react";
 import { Banner, Button, Chip, Modal, PhotoPlaceholder, StarRating, VacancyChip, useToast } from "@/components/ui";
 import { useAppState } from "@/components/ui/AppState";
 import { ReportModal } from "@/components/listings/ReportModal";
@@ -27,6 +27,7 @@ export function ListingDetails({
   const [currentReviews, setCurrentReviews] = useState(reviews);
   const [ratingModal, setRatingModal] = useState(false);
   const [reportModal, setReportModal] = useState(false);
+  const [reportedReviewId, setReportedReviewId] = useState<string | null>(null);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [savingRating, setSavingRating] = useState(false);
@@ -150,6 +151,7 @@ export function ListingDetails({
                   <div className="review-top"><strong>{review.author}</strong><StarRating rating={review.rating} /></div>
                   <p>{review.comment}</p>
                   <time dateTime={review.createdAt}>{new Date(`${review.createdAt}T12:00:00`).toLocaleDateString("en", { month: "short", year: "numeric" })}</time>
+                  <button type="button" className="review-report-link" disabled={role !== "student"} onClick={() => setReportedReviewId(review.id)}><Flag size={13} /> Report</button>
                 </article>
               ))}
             </div>
@@ -249,6 +251,7 @@ export function ListingDetails({
         </Modal>
       )}
       {reportModal && <ReportModal targetType="listing" targetId={currentListing.id} listingId={currentListing.id} onClose={() => setReportModal(false)} />}
+      {reportedReviewId && <ReportModal targetType="review" targetId={reportedReviewId} listingId={currentListing.id} onClose={() => setReportedReviewId(null)} />}
     </main>
   );
 }

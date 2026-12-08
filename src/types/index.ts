@@ -139,6 +139,7 @@ export interface Report {
   messageId?: string;
   reviewId?: string;
   quotedMessage?: string;
+  quotedReview?: string;
   reporterId?: string;
   source: "user" | "system";
   reason: string[];
@@ -151,6 +152,7 @@ export type ModerationDecision =
   | "dismiss"
   | "hide_listing"
   | "remove_photo"
+  | "remove_review"
   | "suspend_account"
   | "restore_listing"
   | "reactivate_account"
@@ -159,7 +161,7 @@ export type ModerationDecision =
 export interface ModerationLog {
   id: string;
   adminId: string;
-  targetType: "listing" | "account" | "report";
+  targetType: "listing" | "account" | "report" | "review";
   targetId: string;
   listingId?: string;
   action: ModerationDecision;

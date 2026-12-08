@@ -10,7 +10,7 @@ import { getModerationState } from "@/lib/api";
 import type { Report, ReportStatus } from "@/types";
 
 type StatusFilter = ReportStatus | "all";
-type SourceFilter = "all" | "user" | "system" | "message";
+type SourceFilter = "all" | "user" | "system" | "message" | "review";
 const STATUSES: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "All statuses" },
   { value: "open", label: "Open" },
@@ -23,6 +23,7 @@ const SOURCES: { value: SourceFilter; label: string }[] = [
   { value: "user", label: "User reports" },
   { value: "system", label: "System flags" },
   { value: "message", label: "Messages" },
+  { value: "review", label: "Reviews" },
 ];
 
 export function AdminQueue() {
@@ -55,6 +56,7 @@ export function AdminQueue() {
     if (source === "user" && report.source !== "user") return false;
     if (source === "system" && report.source !== "system") return false;
     if (source === "message" && report.kind !== "message") return false;
+    if (source === "review" && report.kind !== "review") return false;
     return true;
   }), [reports, source, status]);
 
@@ -80,9 +82,12 @@ export function AdminQueue() {
               <tbody>
                 {filtered.map((report) => (
                   <tr key={report.id}>
-                    <td><Chip className={`source-chip source-${report.source}`}>{report.kind === "message" ? "Message" : report.source === "system" ? "System flag" : "User report"}</Chip></td>
-                    <td>{report.kind === "message" ? "Reported message" : report.targetType === "roommate" ? "Roommate listing" : getListingName(report)}</td>
-                    <td>{[...report.reason, report.details].filter(Boolean).join(" · ")}</td>
+                    <td><Chip className={`source-chip source-${report.source}`}>{report.kind === "message" ? "Message" : report.kind === "review" ? "Review" : report.source === "system" ? "System flag" : "User report"}</Chip></td>
+                    <td>{report.kind === "message" ? "Reported message" : report.kind === "review" ? `Review · ${getListingName(report)}` : report.targetType === "roommate" ? "Roommate listing" : getListingName(report)}</td>
+                    <td>
+                      {report.kind === "review" && report.quotedReview && <blockquote className="queue-quoted-review">“{report.quotedReview}”</blockquote>}
+                      {[...report.reason, report.details].filter(Boolean).join(" · ")}
+                    </td>
                     <td><time dateTime={report.createdAt}>{new Date(report.createdAt).toLocaleDateString()}</time></td>
                     <td><Chip className={`status-chip status-${report.status}`}>{statusText(report.status)}</Chip></td>
                     <td><Link className="review-link" href={`/admin/queue/${report.id}`}>Review <ArrowRight size={14} /></Link></td>

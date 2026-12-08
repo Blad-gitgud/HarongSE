@@ -17,12 +17,13 @@ import {
   getThreadMessages,
   makeModerationDecision,
 } from "@/lib/api";
-import type { Listing, Message, ModerationDecision, Report, RoommateListing, User } from "@/types";
+import type { Listing, Message, ModerationDecision, Report, Review, RoommateListing, User } from "@/types";
 
 const DECISIONS: { value: ModerationDecision; label: string }[] = [
   { value: "dismiss", label: "Dismiss" },
   { value: "hide_listing", label: "Hide listing" },
   { value: "remove_photo", label: "Remove reported photo" },
+  { value: "remove_review", label: "Remove review" },
   { value: "suspend_account", label: "Suspend posting account" },
 ];
 
@@ -36,6 +37,7 @@ export function AdminReportDetail() {
   const [roommate, setRoommate] = useState<RoommateListing | null>(null);
   const [owner, setOwner] = useState<User | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
+  const [review, setReview] = useState<Review | null>(null);
   const [threadContext, setThreadContext] = useState<Message[]>([]);
   const [otherListings, setOtherListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,7 +60,10 @@ export function AdminReportDetail() {
           ? state.roommateListings?.find((item) => item.id === foundReport.targetId) ?? null
           : null),
         foundReport.messageId ? getMessageById(foundReport.messageId) : Promise.resolve(null),
-      ]).then(async ([, linkedListing, linkedRoommate, foundMessage]) => {
+        Promise.resolve(foundReport.kind === "review"
+          ? state.reviews?.find((item) => item.id === (foundReport.reviewId ?? foundReport.targetId)) ?? null
+          : null),
+      ]).then(async ([, linkedListing, linkedRoommate, foundMessage, foundReview]) => {
           const ownerId = linkedListing?.ownerId ?? linkedRoommate?.userId;
           const linkedOwner = state.users.find((candidate) => candidate.id === ownerId) ?? null;
           const context = foundMessage
@@ -69,6 +74,7 @@ export function AdminReportDetail() {
             linkedListing,
             linkedRoommate,
             foundMessage,
+            foundReview,
             context,
             linkedOwner,
             ownerId,
@@ -85,6 +91,7 @@ export function AdminReportDetail() {
       setListing(data.linkedListing);
       setRoommate(data.linkedRoommate);
       setMessage(data.foundMessage);
+      setReview(data.foundReview);
       setThreadContext(data.context);
       setOwner(data.linkedOwner);
       setOtherListings(data.otherListings);
@@ -104,14 +111,16 @@ export function AdminReportDetail() {
   const hasListing = Boolean(listing);
   const canSuspend = Boolean(owner);
   const availableDecisions = DECISIONS.filter((item) =>
+    (report.kind !== "review" || item.value === "dismiss" || item.value === "remove_review") &&
     (item.value !== "hide_listing" || hasListing) &&
-    (item.value !== "remove_photo" || Boolean(listing?.photos?.length)));
+    (item.value !== "remove_photo" || Boolean(listing?.photos?.length)) &&
+    (item.value !== "remove_review" || Boolean(review && !review.hidden)));
 
   return (
     <AdminGate>
       <main className="content-container admin-page">
         <Link href="/admin/queue" className="back-link"><ArrowLeft size={16} /> Review queue</Link>
-        <div className="admin-page-heading"><div><p className="eyebrow">Report review</p><h1>{report.kind === "message" ? "Reported message" : listing?.name ?? roommate?.headline ?? "Reported item"}</h1></div><span className={`status-chip status-${report.status}`}>{formatStatus(report.status)}</span></div>
+        <div className="admin-page-heading"><div><p className="eyebrow">Report review</p><h1>{report.kind === "message" ? "Reported message" : report.kind === "review" ? `Reported review · ${listing?.name ?? "Listing"}` : listing?.name ?? roommate?.headline ?? "Reported item"}</h1></div><span className={`status-chip status-${report.status}`}>{formatStatus(report.status)}</span></div>
         <div className="moderation-layout">
           <div className="moderation-preview-column">
             <Card className="moderation-preview-card">
@@ -124,6 +133,13 @@ export function AdminReportDetail() {
                 <Link className="review-link" href={`/listings/${listing.id}`}><ExternalLink size={14} /> Open listing</Link>
               </>}
               {roommate && <><h2>{roommate.headline}</h2><p>{roommate.about}</p><p>{roommate.year} · {roommate.course}</p></>}
+              {report.kind === "review" && review && (
+                <section className="reported-review-context">
+                  <h2>Reported review by {review.author}</h2>
+                  <blockquote>“{review.comment || "No written comment."}”</blockquote>
+                  <p>{review.rating} / 5 stars</p>
+                </section>
+              )}
               {message && (
                 <section className="reported-thread-context">
                   <h2>Message and thread context</h2>
