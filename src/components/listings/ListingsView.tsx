@@ -112,6 +112,58 @@ export function ListingsView({
     setActiveSuggestion(-1);
     applyFilters({ q: suggestion });
   };
+  const filterChips: { id: string; label: string; remove: () => void }[] = [];
+  if (filters.q) {
+    filterChips.push({
+      id: "query",
+      label: `Search: ${filters.q}`,
+      remove: () => {
+        setSearchText("");
+        applyFilters({ q: undefined });
+      },
+    });
+  }
+  if (filters.street) {
+    filterChips.push({ id: "street", label: filters.street, remove: () => applyFilters({ street: undefined }) });
+  }
+  if (filters.type) {
+    filterChips.push({ id: "type", label: filters.type, remove: () => applyFilters({ type: undefined }) });
+  }
+  if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+    filterChips.push({
+      id: "price",
+      label: `Price: ${filters.minPrice === undefined ? "Any" : `₱${filters.minPrice.toLocaleString()}`}–${filters.maxPrice === undefined ? "Any" : `₱${filters.maxPrice.toLocaleString()}`}`,
+      remove: () => applyFilters({ minPrice: undefined, maxPrice: undefined }),
+    });
+  }
+  filters.facilities?.forEach((facility) => {
+    filterChips.push({
+      id: `facility-${facility}`,
+      label: facility,
+      remove: () => applyFilters({ facilities: filters.facilities?.filter((item) => item !== facility) }),
+    });
+  });
+  if (filters.roomSharing) {
+    filterChips.push({
+      id: "room-sharing",
+      label: filters.roomSharing,
+      remove: () => applyFilters({ roomSharing: undefined }),
+    });
+  }
+  filters.safety?.forEach((safety) => {
+    filterChips.push({
+      id: `safety-${safety}`,
+      label: safety,
+      remove: () => applyFilters({ safety: filters.safety?.filter((item) => item !== safety) }),
+    });
+  });
+  if (filters.availableOnly) {
+    filterChips.push({
+      id: "available",
+      label: "Available only",
+      remove: () => applyFilters({ availableOnly: false }),
+    });
+  }
 
   const filterPanel = (
     <FilterPanel
@@ -228,6 +280,25 @@ export function ListingsView({
       <div className="listings-layout">
         <aside className="desktop-filter card">{filterPanel}</aside>
         <section className="listing-results" aria-live="polite">
+          {filterChips.length > 0 && (
+            <div className="filter-summary" aria-label="Active filters">
+              <strong>Active filters</strong>
+              <div className="filter-summary-chips">
+                {filterChips.map((filter) => (
+                  <button
+                    className="filter-summary-chip"
+                    key={filter.id}
+                    type="button"
+                    onClick={filter.remove}
+                    aria-label={`Remove ${filter.label} filter`}
+                  >
+                    {filter.label}<X size={13} aria-hidden="true" />
+                  </button>
+                ))}
+                <Button variant="ghost" className="clear-all-filters" onClick={clearFilters}>Clear all</Button>
+              </div>
+            </div>
+          )}
           <div className="results-heading">
             <h2>{loading ? "Finding places…" : `Showing ${Math.min(visibleCount, sortedListings.length)} of ${sortedListings.length}`}</h2>
             <label className="listing-sort-label">
