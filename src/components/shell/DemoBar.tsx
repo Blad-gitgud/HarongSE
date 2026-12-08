@@ -143,7 +143,7 @@ export function DemoBar() {
 
   return (
     <>
-    <div className="demo-bar">
+    <aside className="demo-bar" aria-label="Demo controls">
       <div className="demo-bar-inner">
         <p><span className="demo-dot" /> Demo mode <span className="demo-note">· Sample data only</span></p>
         <div className="demo-actions">
@@ -229,7 +229,7 @@ export function DemoBar() {
           </div>
         </aside>
       )}
-    </div>
+    </aside>
     {resetConfirmOpen && (
       <Modal title="Reset demo data?" onClose={() => setResetConfirmOpen(false)}>
         <p>This clears saved demo changes and restores the sample data in this browser.</p>

@@ -1,9 +1,10 @@
 export const DEFAULT_SESSION_TIMEOUT_SECONDS = 30 * 60;
 
 const configuredTimeout = Number(process.env.NEXT_PUBLIC_DEMO_TIMEOUT_SECONDS);
-export const SESSION_TIMEOUT_SECONDS = Number.isFinite(configuredTimeout) && configuredTimeout > 0
+export const DEMO_TIMEOUT_SECONDS = Number.isFinite(configuredTimeout) && configuredTimeout > 0
   ? configuredTimeout
   : DEFAULT_SESSION_TIMEOUT_SECONDS;
+export const SESSION_TIMEOUT_SECONDS = DEMO_TIMEOUT_SECONDS;
 
 export type SessionPhase = "active" | "warning" | "expired";
 

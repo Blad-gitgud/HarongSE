@@ -1294,6 +1294,49 @@ h3 {
   text-align: center;
 }
 
+.route-loading {
+  display: grid;
+  min-height: 55vh;
+  align-content: start;
+  gap: 18px;
+  padding-block: 36px 80px;
+}
+
+.route-loading-heading {
+  width: min(320px, 70%);
+  height: 38px;
+}
+
+.route-loading-content {
+  min-height: 260px;
+}
+
+.friendly-error-page {
+  display: grid;
+  min-height: 65vh;
+  align-items: center;
+  padding-block: 48px;
+}
+
+.friendly-error-card {
+  width: min(100%, 560px);
+  margin-inline: auto;
+  padding: clamp(24px, 5vw, 40px);
+}
+
+.friendly-error-card h1 {
+  margin-bottom: 10px;
+  color: var(--green-950);
+  font-size: clamp(28px, 4vw, 38px);
+}
+
+.friendly-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
 .button {
   display: inline-flex;
   min-height: 42px;
@@ -1913,7 +1956,7 @@ h3 {
   position: absolute;
   top: 24px;
   right: 24px;
-  color: #a4b7aa;
+  color: #55655b;
   font-family: var(--font-heading), sans-serif;
   font-size: 13px;
   font-weight: 700;

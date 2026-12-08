@@ -24,6 +24,7 @@ export const DEMO_STORAGE_KEYS = {
   notifications: `harong:${STORAGE_VERSION}:notifications`,
   outbox: `harong:${STORAGE_VERSION}:outbox`,
   presenterProgress: `harong:${STORAGE_VERSION}:presenter-progress`,
+  loginLockoutsPrefix: `harong:${STORAGE_VERSION}:login-lockout:`,
 } as const;
 let cachedCompareValue: string | null | undefined;
 let cachedCompareIds: string[] = [];
@@ -262,12 +263,15 @@ export function resetDemoData(): boolean {
 
   try {
     const photoKeys: string[] = [];
+    const loginLockoutKeys: string[] = [];
     for (let index = 0; index < window.localStorage.length; index += 1) {
       const key = window.localStorage.key(index);
       if (key?.startsWith(LISTING_PHOTO_PREFIX)) photoKeys.push(key);
+      if (key?.startsWith(DEMO_STORAGE_KEYS.loginLockoutsPrefix)) loginLockoutKeys.push(key);
     }
     Object.values(DEMO_STORAGE_KEYS).forEach((key) => window.localStorage.removeItem(key));
     photoKeys.forEach((key) => window.localStorage.removeItem(key));
+    loginLockoutKeys.forEach((key) => window.localStorage.removeItem(key));
     cachedCompareValue = null;
     cachedCompareIds = [];
     cachedSavedValue = null;

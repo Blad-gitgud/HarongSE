@@ -9,6 +9,7 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
   if (role !== "admin") {
     return (
       <main className="content-container admin-page">
+        <h1 className="visually-hidden">Administrator tools</h1>
         <EmptyState title="Administrator tools are for admins only." description="Switch to Admin in the demo bar to continue." action={<Link className="button button-outline" href="/">Back home</Link>} />
       </main>
     );

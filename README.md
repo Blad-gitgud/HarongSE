@@ -59,4 +59,6 @@ Use **Reset demo data** in the top DemoBar to clear saved changes and restore th
 
 Open **Demo guide** in the DemoBar for four presenter scenarios with saved checklist progress. Press **Shift+R** to open the reset confirmation.
 
+The session timeout defaults to 30 minutes. To shorten it for a demo, set `NEXT_PUBLIC_DEMO_TIMEOUT_SECONDS` (for example, `90`) before building.
+
 See [DEMO.md](./DEMO.md) for click-by-click presentation scenarios and limitations.

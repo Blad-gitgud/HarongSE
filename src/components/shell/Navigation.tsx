@@ -78,8 +78,8 @@ export function TopNav() {
           ))}
         </nav>
         <NotificationLink userId={user.id} />
-        <span className="nav-profile" aria-label={`${role} demo profile`}>
-          <UserRound size={18} />
+        <span className="nav-profile" role="img" aria-label={`${role} demo profile`}>
+          <UserRound size={18} aria-hidden="true" />
         </span>
       </div>
     </header>

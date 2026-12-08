@@ -20,11 +20,11 @@ import {
   resetLockoutOnSuccess,
   type LockoutState,
 } from "@/lib/lockout";
-import { loadFromStorage, saveToStorage } from "@/lib/storage";
+import { DEMO_STORAGE_KEYS, loadFromStorage, saveToStorage } from "@/lib/storage";
 import { getPasswordStrength } from "@/lib/password";
 
 function lockoutStorageKey(email: string): string {
-  return `harong:v1:login-lockout:${encodeURIComponent(email.trim().toLocaleLowerCase())}`;
+  return `${DEMO_STORAGE_KEYS.loginLockoutsPrefix}${encodeURIComponent(email.trim().toLocaleLowerCase())}`;
 }
 
 function subscribeToLocation(callback: () => void): () => void {

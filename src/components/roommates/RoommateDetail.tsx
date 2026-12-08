@@ -53,6 +53,7 @@ export function RoommateDetail() {
   if (role !== "student") {
     return (
       <main className="content-container roommate-page">
+        <h1 className="visually-hidden">Roommate profile</h1>
         <EmptyState title="Roommate listings are visible to students only." description="Switch to Student in the demo bar." />
       </main>
     );

@@ -38,6 +38,7 @@ export function RoommateDirectory() {
   if (role !== "student") {
     return (
       <main className="content-container roommate-page">
+        <h1 className="visually-hidden">Roommate listings</h1>
         <EmptyState
           title="Roommate listings are visible to students only."
           description="Switch to Student in the demo bar to browse sample roommate profiles."
@@ -47,7 +48,7 @@ export function RoommateDirectory() {
   }
 
   if (error) {
-    return <main className="content-container roommate-page"><EmptyState title="Roommate listings unavailable" description={error} /></main>;
+    return <main className="content-container roommate-page"><h1 className="visually-hidden">Roommate listings</h1><EmptyState title="Roommate listings unavailable" description={error} /></main>;
   }
 
   return (
