@@ -160,7 +160,7 @@ export function ListingDetails({
                 <article className="review-card" key={review.id}>
                   <div className="review-top"><strong>{review.author}</strong><StarRating rating={review.rating} /></div>
                   <p>{review.comment}</p>
-                  <time dateTime={review.createdAt}>{new Date(`${review.createdAt}T12:00:00`).toLocaleDateString("en", { month: "short", year: "numeric" })}</time>
+                  <time dateTime={review.createdAt}>{formatReviewDate(review.createdAt)}</time>
                   <button type="button" className="review-report-link" disabled={role !== "student"} onClick={() => setReportedReviewId(review.id)}><Flag size={13} /> Report</button>
                 </article>
               ))}
@@ -268,4 +268,11 @@ export function ListingDetails({
       {reportedReviewId && <ReportModal targetType="review" targetId={reportedReviewId} listingId={currentListing.id} onClose={() => setReportedReviewId(null)} />}
     </main>
   );
+}
+
+function formatReviewDate(value: string): string {
+  const date = new Date(value.includes("T") ? value : `${value}T12:00:00`);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : date.toLocaleDateString("en", { month: "short", year: "numeric" });
 }
