@@ -9,6 +9,7 @@ import {
   activateDemoAccount,
   createDemoAccount,
   getDemoUserByEmail,
+  queuePasswordResetEmail,
 } from "@/lib/api";
 import { NCF_EMAIL_DOMAIN } from "@/lib/constants";
 import {
@@ -316,9 +317,18 @@ export function ForgotPasswordPage() {
             </form>
           </>
         ) : (
-          <form className="auth-form" onSubmit={(event) => { event.preventDefault(); setSent(true); }}>
+          <form className="auth-form" onSubmit={(event) => {
+            event.preventDefault();
+            try {
+              queuePasswordResetEmail(email);
+              setSent(true);
+            } catch (resetError) {
+              setError(resetError instanceof Error ? resetError.message : "Unable to prepare the demo reset link.");
+            }
+          }}>
             <Input id="reset-email" label="Email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
             <p className="muted-copy">Demo only: no email is sent.</p>
+            {error && <p className="field-error" role="alert">{error}</p>}
             <Button type="submit">Send reset link</Button>
           </form>
         )}

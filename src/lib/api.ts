@@ -27,6 +27,7 @@ import type {
   ModerationDecision,
   ModerationLog,
   DemoNotification,
+  OutboxEntry,
 } from "@/types";
 import {
   DEMO_STORAGE_KEYS,
@@ -45,6 +46,7 @@ import {
 } from "@/lib/moderation";
 import { canMessageListing, clearUnreadForUser, findThreadForListing } from "@/lib/messages";
 import { buildNotifications, type NotificationState } from "@/lib/notifications";
+import { buildOutboxEntries, createPasswordResetEntry, type OutboxState } from "@/lib/outbox";
 
 export interface ListingFilters {
   q?: string;
@@ -98,7 +100,9 @@ export async function createDemoAccount(
     confirmed: false,
     createdAt: new Date().toISOString(),
   };
+  const previousState = getModerationState();
   persistCollection(DEMO_STORAGE_KEYS.accounts, [...getDemoUsers(), user]);
+  appendOutboxChanges(previousState, getModerationState());
   notifyDemoStateChanged();
   return user;
 }
@@ -547,6 +551,28 @@ function appendNotificationChanges(previous: ModerationState, next: ModerationSt
   persistCollection(DEMO_STORAGE_KEYS.notifications, [...notifications, ...created]);
 }
 
+function toOutboxState(state: ModerationState): OutboxState {
+  return {
+    users: state.users,
+    listings: state.listings,
+    messages: state.messages ?? [],
+    log: state.log,
+  };
+}
+
+function appendOutboxChanges(previous: ModerationState, next: ModerationState): void {
+  const created = buildOutboxEntries(toOutboxState(previous), toOutboxState(next));
+  if (!created.length) return;
+  const outbox = loadCollection<OutboxEntry>(DEMO_STORAGE_KEYS.outbox, []);
+  persistCollection(DEMO_STORAGE_KEYS.outbox, [...outbox, ...created]);
+}
+
+function persistOutboxEntries(entries: OutboxEntry[]): void {
+  const outbox = loadCollection<OutboxEntry>(DEMO_STORAGE_KEYS.outbox, []);
+  persistCollection(DEMO_STORAGE_KEYS.outbox, [...outbox, ...entries]);
+  notifyDemoStateChanged();
+}
+
 function persistModerationState(state: ModerationState, previousState?: ModerationState): void {
   for (const listing of state.listings) {
     const result = saveListingPhotos(listing.id, listing.photos ?? []);
@@ -566,7 +592,10 @@ function persistModerationState(state: ModerationState, previousState?: Moderati
   persistCollection(DEMO_STORAGE_KEYS.accounts, state.users);
   persistCollection(DEMO_STORAGE_KEYS.moderationLog, state.log);
   if (state.reviews) persistCollection(DEMO_STORAGE_KEYS.reviews, state.reviews);
-  if (previousState) appendNotificationChanges(previousState, state);
+  if (previousState) {
+    appendNotificationChanges(previousState, state);
+    appendOutboxChanges(previousState, state);
+  }
   notifyDemoStateChanged();
 }
 
@@ -714,6 +743,7 @@ export async function sendThreadMessage(
       }
     : item));
   appendNotificationChanges(previousState, getModerationState());
+  appendOutboxChanges(previousState, getModerationState());
   notifyDemoStateChanged();
   return message;
 }
@@ -899,4 +929,15 @@ export function markAllNotificationsAsRead(userId: string): void {
   persistCollection(DEMO_STORAGE_KEYS.notifications, notifications.map((item) =>
     item.userId === userId && !item.readAt ? { ...item, readAt } : item));
   notifyDemoStateChanged();
+}
+
+export function queuePasswordResetEmail(email: string): void {
+  const user = getDemoUserByEmail(email);
+  if (!user) return;
+  persistOutboxEntries([createPasswordResetEntry(user.email)]);
+}
+
+export function getOutboxEntries(): OutboxEntry[] {
+  return loadCollection<OutboxEntry>(DEMO_STORAGE_KEYS.outbox, [])
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

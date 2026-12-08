@@ -186,3 +186,14 @@ export interface DemoNotification {
   createdAt: string;
   readAt?: string;
 }
+
+export type OutboxKind = "confirmation" | "password_reset" | "new_message" | "listing_hidden";
+
+export interface OutboxEntry {
+  id: string;
+  kind: OutboxKind;
+  createdAt: string;
+  recipient: string;
+  subject: string;
+  body: string;
+}

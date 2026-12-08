@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { RotateCcw } from "lucide-react";
 import { useAppState } from "@/components/ui/AppState";
 import { useToast } from "@/components/ui";
@@ -56,6 +57,7 @@ export function DemoBar() {
               </option>
             ))}
           </select>
+          <Link className="demo-outbox-link" href="/demo/outbox">Email outbox</Link>
           <button className="reset-button" type="button" onClick={resetDemo}>
             <RotateCcw size={14} aria-hidden="true" />
             Reset demo data

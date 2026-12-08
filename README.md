@@ -31,6 +31,8 @@ npm test
 - `/roommates` — sample roommate listings and matching
 - `/dashboard` — owner listing management
 - `/messages` — sample listing conversations
+- `/notifications` — local demo notifications for messages, moderation, reports, and ratings
+- `/demo/outbox` — simulated confirmation, reset, message, and moderation email previews
 - `/admin/queue` — demo moderation queue
 - `/admin/analytics` — privacy-suppressed aggregate charts and CSV export
 - `/profile` and `/privacy` — local demo profile and privacy notice
@@ -44,6 +46,8 @@ Use the DemoBar to switch accounts and roles:
 - Admin: Ava
 
 Registration and confirmation are simulations; no email is sent. Any new profile is stored only in this browser.
+
+The DemoBar links to the simulated email outbox. Outbox entries are previews only; no messages leave the browser.
 
 ## Resetting the demo
 

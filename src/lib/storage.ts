@@ -22,6 +22,7 @@ export const DEMO_STORAGE_KEYS = {
   moderationLog: `harong:${STORAGE_VERSION}:moderation-log`,
   authUsers: `harong:${STORAGE_VERSION}:auth-users`,
   notifications: `harong:${STORAGE_VERSION}:notifications`,
+  outbox: `harong:${STORAGE_VERSION}:outbox`,
 } as const;
 let cachedCompareValue: string | null | undefined;
 let cachedCompareIds: string[] = [];
