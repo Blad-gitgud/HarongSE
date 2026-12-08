@@ -32,7 +32,7 @@ describe("review moderation persistence", () => {
     window.localStorage.setItem(DEMO_STORAGE_KEYS.listings, JSON.stringify([listing]));
     window.localStorage.setItem(DEMO_STORAGE_KEYS.reviews, JSON.stringify(reviews));
     expect(await saveUserReport("review", "review-b", listing.id, "charlie", "Spam", "")).toBe(true);
-    const report = getModerationState().reports[0];
+    const report = getModerationState().reports.find((item) => item.kind === "review")!;
     expect(report.kind).toBe("review");
     expect(report.quotedReview).toBe("Reported");
 
@@ -42,7 +42,7 @@ describe("review moderation persistence", () => {
     expect(state.reviews?.find((review) => review.id === "review-b")?.hidden).toBe(true);
     expect(state.listings[0].rating).toBe(5);
     expect(state.listings[0].ratingCount).toBe(1);
-    expect(state.reports[0].status).toBe("resolved");
+    expect(state.reports.find((item) => item.id === report.id)?.status).toBe("resolved");
     expect(state.log).toHaveLength(1);
     expect(await getReviews(listing.id)).toEqual([reviews[0]]);
   });

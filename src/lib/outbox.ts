@@ -1,9 +1,10 @@
-import type { Listing, Message, ModerationLog, OutboxEntry, User } from "@/types";
+import type { Listing, Message, MessageThread, ModerationLog, OutboxEntry, User } from "@/types";
 
 export interface OutboxState {
   users: User[];
   listings: Listing[];
   messages: Message[];
+  threads: MessageThread[];
   log?: ModerationLog[];
 }
 
@@ -60,9 +61,12 @@ export function buildOutboxEntries(
   const oldMessageIds = new Set(previous.messages.map((message) => message.id));
   for (const message of next.messages) {
     if (oldMessageIds.has(message.id)) continue;
-    const recipient = next.users.find((user) => user.id === message.recipientId);
+    const thread = next.threads.find((item) => item.id === message.threadId);
+    if (!thread) throw new Error(`Cannot create an outbox entry for message "${message.id}" without its thread.`);
+    const recipientId = message.senderId === thread.studentId ? thread.ownerId : thread.studentId;
+    const recipient = next.users.find((user) => user.id === recipientId);
     if (!recipient) continue;
-    const listing = next.listings.find((item) => item.id === message.listingId);
+    const listing = next.listings.find((item) => item.id === thread.listingId);
     result.push(entry(
       "new_message",
       message.id,

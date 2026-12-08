@@ -148,8 +148,8 @@ export function AdminReportDetail() {
                   <h2>Message and thread context</h2>
                   {threadContext.slice(-4).map((item) => (
                     <blockquote className={item.id === message.id ? "reported-message-highlight" : ""} key={item.id}>
-                      <strong>{getAccountName(item.senderId)}</strong><p>{item.body}</p>
-                      <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time>
+                      <strong>{getAccountName(item.senderId)}</strong><p>{item.text}</p>
+                      <time dateTime={item.sentAt}>{new Date(item.sentAt).toLocaleString()}</time>
                     </blockquote>
                   ))}
                 </section>

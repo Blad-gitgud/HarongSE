@@ -21,7 +21,7 @@ const listing: Listing = {
   lng: 0,
   contact: "",
 };
-const empty: OutboxState = { users: [user], listings: [listing], messages: [], log: [] };
+const empty: OutboxState = { users: [user], listings: [listing], messages: [], threads: [], log: [] };
 
 describe("simulated email outbox events", () => {
   it("creates entries for new confirmation, message, and hidden listing events", () => {
@@ -32,14 +32,21 @@ describe("simulated email outbox events", () => {
       role: "student",
       confirmed: false,
     };
+    const thread = {
+      id: "thread-1",
+      listingId: listing.id,
+      studentId: student.id,
+      ownerId: user.id,
+      createdAt: new Date(0).toISOString(),
+      messages: [],
+      readAt: {},
+    };
     const message: Message = {
       id: "message-1",
-      threadId: "thread-1",
+      threadId: thread.id,
       senderId: student.id,
-      recipientId: user.id,
-      listingId: listing.id,
-      body: "Hello",
-      createdAt: new Date(1).toISOString(),
+      text: "Hello",
+      sentAt: new Date(1).toISOString(),
     };
     const entries = buildOutboxEntries(
       empty,
@@ -47,6 +54,7 @@ describe("simulated email outbox events", () => {
         users: [...empty.users, student],
         listings: [{ ...listing, hidden: true, hiddenReason: "Check listing details." }],
         messages: [message],
+        threads: [thread],
         log: [],
       },
       1,

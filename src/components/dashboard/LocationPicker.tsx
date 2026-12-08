@@ -1,19 +1,12 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { useEffect } from "react";
+import { SimMap } from "@/components/map/SimMap";
+import type { Coordinates } from "@/lib/geo";
+import { clampToRadius, distanceMeters, MAX_MAP_RADIUS_METERS } from "@/lib/geo";
+import { NCF_LOCATION } from "@/lib/constants";
 
-export interface Coordinates {
-  lat: number;
-  lng: number;
-}
-
-const LeafletLocationPicker = dynamic(
-  () => import("@/components/dashboard/LeafletLocationPicker"),
-  {
-    ssr: false,
-    loading: () => <div className="location-picker map-loading" role="status">Loading location picker…</div>,
-  },
-);
+export { type Coordinates };
 
 export function LocationPicker({
   value,
@@ -22,5 +15,15 @@ export function LocationPicker({
   value: Coordinates;
   onChange: (coordinates: Coordinates) => void;
 }) {
-  return <LeafletLocationPicker value={value} onChange={onChange} />;
+  useEffect(() => {
+    if (distanceMeters(NCF_LOCATION, value) > MAX_MAP_RADIUS_METERS) {
+      onChange(clampToRadius(NCF_LOCATION, value));
+    }
+  }, [onChange, value]);
+
+  return (
+    <div className="location-picker">
+      <SimMap editablePosition={value} onPositionChange={onChange} />
+    </div>
+  );
 }

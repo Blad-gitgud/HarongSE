@@ -7,11 +7,12 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ImagePlus } from "lucide-react";
 import { Button, Card, Checkbox, EmptyState, Input, Skeleton, useToast } from "@/components/ui";
 import { useAppState } from "@/components/ui/AppState";
-import { distanceInKm, getOwnerListings, saveListing } from "@/lib/api";
+import { getOwnerListings, saveListing } from "@/lib/api";
 import { canStoreListingPhotos } from "@/lib/storage";
 import { MAX_IMAGE_FILE_BYTES, MAX_LISTING_PHOTOS, processImageFile } from "@/lib/image";
 import { DECLARED_SAFETY, FACILITIES, LISTING_TYPES, ROOM_SHARING, STREETS, STREET_COORDINATES } from "@/lib/constants";
 import { LocationPicker } from "@/components/dashboard/LocationPicker";
+import { listingDirectionLabel } from "@/lib/geo";
 import type { DeclaredSafety, Facility, Listing, ListingType, RoomSharing, Street, Vacancy } from "@/types";
 
 type ListingDraft = {
@@ -345,7 +346,7 @@ export function ListingForm({
           <p className="muted-copy">Drag the pin or click the map to move it. This is an approximate demo location.</p>
           <LocationPicker value={position} onChange={setPosition} />
           <div className="coordinate-note">
-            {Math.round(distanceInKm(position.lat, position.lng) * 1000)} m from NCF.
+            {listingDirectionLabel(position)} from NCF.
           </div>
         </div>
         <div className="form-actions"><Button disabled={saving || processingPhotos} onClick={publish}>{processingPhotos ? "Processing photos…" : saving ? "Publishing…" : "Publish listing"}</Button></div>

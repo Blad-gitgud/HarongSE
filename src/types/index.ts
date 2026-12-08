@@ -113,10 +113,9 @@ export interface Message {
   id: string;
   threadId: string;
   senderId: string;
-  recipientId: string;
-  listingId: string;
-  body: string;
-  createdAt: string;
+  text: string;
+  sentAt: string;
+  automated?: boolean;
 }
 
 export interface MessageThread {
@@ -124,8 +123,9 @@ export interface MessageThread {
   listingId: string;
   studentId: string;
   ownerId: string;
-  updatedAt: string;
-  unreadFor: string[];
+  createdAt: string;
+  messages: Message[];
+  readAt: Partial<Record<string, string>>;
 }
 
 export type ReportStatus = "open" | "under_review" | "resolved" | "dismissed";

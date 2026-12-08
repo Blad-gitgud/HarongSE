@@ -8,8 +8,10 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, Flag, Heart, MapPin, 
 import { Banner, Button, Chip, Modal, PhotoPlaceholder, StarRating, VacancyChip, useToast } from "@/components/ui";
 import { useAppState } from "@/components/ui/AppState";
 import { ReportModal } from "@/components/listings/ReportModal";
+import { SimMap } from "@/components/map/SimMap";
 import { copyCurrentPageLink } from "@/lib/share";
-import { distanceInKm, findOrCreateThread, getListing, getReviews, recordListingView, saveReview } from "@/lib/api";
+import { findOrCreateThread, getListing, getReviews, recordListingView, saveReview } from "@/lib/api";
+import { listingDirectionLabel } from "@/lib/geo";
 import { formatListingUpdatedAt } from "@/lib/listing-freshness";
 import type { Listing, Review } from "@/types";
 
@@ -36,7 +38,6 @@ export function ListingDetails({
   const countedViewFor = useRef<string | null>(null);
   const photos = currentListing.photos ?? [];
 
-  const distance = distanceInKm(currentListing.lat, currentListing.lng);
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${currentListing.lat},${currentListing.lng}`;
   const ownReview = currentReviews.find((review) => review.userId === user.id);
   const canRate = role === "student" && currentListing.ownerId !== user.id;
@@ -139,15 +140,15 @@ export function ListingDetails({
               <div><dt>Contact</dt><dd>{currentListing.contact}</dd></div>
             </dl>
           </section>
-          <section className="distance-card">
-            <div className="distance-icon"><MapPin size={20} /></div>
-            <div>
-              <h2>{Math.round(distance * 1000)} m from NCF</h2>
-              <p>Approximate distance from the demo campus location.</p>
+          <section className="detail-section distance-card">
+            <div className="distance-card-heading">
+              <div><h2>{listingDirectionLabel(currentListing)} from NCF</h2><p>Approximate distance from the demo campus location.</p></div>
+              <a href={directionsUrl} target="_blank" rel="noreferrer" aria-label="Get directions. Opens in your map app and needs internet.">
+                Get directions <ArrowUpRight size={15} />
+              </a>
             </div>
-            <a href={directionsUrl} target="_blank" rel="noreferrer">
-              Get directions <ArrowUpRight size={15} />
-            </a>
+            <SimMap listings={[currentListing]} selectedListingId={currentListing.id} mini />
+            <p className="map-directions-note">Opens in your map app (needs internet).</p>
           </section>
           <section className="detail-section reviews-section">
             <div className="reviews-heading">

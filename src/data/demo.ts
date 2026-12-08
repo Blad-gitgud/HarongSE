@@ -3,6 +3,7 @@ import type {
   Message,
   MessageThread,
   PreferenceProfile,
+  Report,
   Review,
   RoommateListing,
   User,
@@ -28,14 +29,14 @@ export const LISTINGS: Listing[] = [
   {
     id: "ncf-nest",
     ownerId: "tim",
-    name: "NCF Nest Boarding House",
+    name: "Casa Dela Rosa",
     description: "A bright, friendly boarding house a short walk from campus.",
     type: "Boarding house",
     street: "Peñafrancia Ave",
     price: 4500,
     roomSharing: ["Shared 2"],
     facilities: ["Wi-Fi", "Water", "Kitchen", "Laundry"],
-    safety: ["CCTV", "Gated", "Fire extinguisher"],
+    safety: ["Curfew", "CCTV", "Gated", "Fire extinguisher"],
     vacancy: "Available",
     rating: 4.8,
     ratingCount: 18,
@@ -296,9 +297,9 @@ export const LISTINGS: Listing[] = [
   {
     id: "rosa-liboton-home",
     ownerId: "rosa",
-    name: "Rosa's Liboton Home",
+    name: "Liboton Student Dorm",
     description: "A welcoming sample home with a shared kitchen near NCF.",
-    type: "Boarding house",
+    type: "Bed space",
     street: "Liboton Ave",
     price: 4300,
     roomSharing: ["Shared 2"],
@@ -315,7 +316,7 @@ export const LISTINGS: Listing[] = [
   {
     id: "mang-nel-jacob-rooms",
     ownerId: "mang-nel",
-    name: "Mang Nel's Jacob Rooms",
+    name: "Jacob Street Rooms",
     description: "Simple student rooms with laundry and water access.",
     type: "Room",
     street: "Jacob St.",
@@ -323,7 +324,7 @@ export const LISTINGS: Listing[] = [
     roomSharing: ["Private"],
     facilities: ["Water", "Laundry"],
     safety: ["Curfew", "Fire extinguisher"],
-    vacancy: "Available",
+    vacancy: "Full",
     rating: 0,
     ratingCount: 0,
     updatedAt: "2026-12-02T09:00:00.000Z",
@@ -333,19 +334,90 @@ export const LISTINGS: Listing[] = [
   },
 ];
 
-export const MESSAGE_THREADS: MessageThread[] = [
-  { id: "thread-charlie-tim", listingId: "ncf-nest", studentId: "charlie", ownerId: "tim", updatedAt: "2026-12-06T09:30:00.000Z", unreadFor: ["tim"] },
-  { id: "thread-charlie-rosa", listingId: "rosa-liboton-home", studentId: "charlie", ownerId: "rosa", updatedAt: "2026-12-05T14:10:00.000Z", unreadFor: [] },
-  { id: "thread-charlie-mang-nel", listingId: "mang-nel-jacob-rooms", studentId: "charlie", ownerId: "mang-nel", updatedAt: "2026-12-04T16:20:00.000Z", unreadFor: ["charlie"] },
-];
+export interface SampleMessagingData {
+  threads: MessageThread[];
+  reports: Report[];
+}
 
-export const MESSAGES: Message[] = [
-  { id: "msg-tim-1", threadId: "thread-charlie-tim", listingId: "ncf-nest", senderId: "charlie", recipientId: "tim", body: "Hi Tim, is the shared room still available for next month?", createdAt: "2026-12-06T09:20:00.000Z" },
-  { id: "msg-tim-2", threadId: "thread-charlie-tim", listingId: "ncf-nest", senderId: "tim", recipientId: "charlie", body: "Hello Charlie, yes, it is currently available. You can arrange a viewing before deciding.", createdAt: "2026-12-06T09:30:00.000Z" },
-  { id: "msg-rosa-1", threadId: "thread-charlie-rosa", listingId: "rosa-liboton-home", senderId: "charlie", recipientId: "rosa", body: "Good afternoon, are utilities included in the monthly price?", createdAt: "2026-12-05T14:05:00.000Z" },
-  { id: "msg-rosa-2", threadId: "thread-charlie-rosa", listingId: "rosa-liboton-home", senderId: "rosa", recipientId: "charlie", body: "Water is included. I can explain the other details during a visit.", createdAt: "2026-12-05T14:10:00.000Z" },
-  { id: "msg-nel-1", threadId: "thread-charlie-mang-nel", listingId: "mang-nel-jacob-rooms", senderId: "mang-nel", recipientId: "charlie", body: "Hello, I can show the room this weekend if you are interested.", createdAt: "2026-12-04T16:20:00.000Z" },
-];
+export function createSampleMessagingData(now = Date.now()): SampleMessagingData {
+  const ago = (milliseconds: number) => new Date(now - milliseconds).toISOString();
+  const minutes = (value: number) => value * 60 * 1000;
+  const hours = (value: number) => value * 60 * 60 * 1000;
+  const days = (value: number) => value * 24 * 60 * 60 * 1000;
+  const threads: MessageThread[] = [
+    {
+      id: "thread-charlie-tim",
+      listingId: "ncf-nest",
+      studentId: "charlie",
+      ownerId: "tim",
+      createdAt: ago(days(2)),
+      readAt: { charlie: ago(days(1) + hours(2) + minutes(1)), tim: ago(days(1) + hours(4)) },
+      messages: [
+        { id: "msg-tim-1", threadId: "thread-charlie-tim", senderId: "charlie", text: "Hi Tim, is the shared room still available for next month?", sentAt: ago(days(2)) },
+        { id: "msg-tim-2", threadId: "thread-charlie-tim", senderId: "tim", text: "Hello Charlie, yes, it is currently available. You can arrange a viewing before deciding.", sentAt: ago(days(2) - minutes(10)) },
+        { id: "msg-tim-3", threadId: "thread-charlie-tim", senderId: "charlie", text: "Can I visit this weekend? Is there a curfew?", sentAt: ago(days(1) + hours(3)) },
+        { id: "msg-tim-4", threadId: "thread-charlie-tim", senderId: "tim", text: "You can visit this weekend. Curfew is listed; please ask me about the hours when you visit.", sentAt: ago(days(1) + hours(2)) },
+      ],
+    },
+    {
+      id: "thread-charlie-rosa",
+      listingId: "rosa-liboton-home",
+      studentId: "charlie",
+      ownerId: "rosa",
+      createdAt: ago(days(1)),
+      readAt: { charlie: ago(hours(23) + minutes(1)), rosa: ago(days(1) - minutes(1)) },
+      messages: [
+        { id: "msg-rosa-1", threadId: "thread-charlie-rosa", senderId: "charlie", text: "Hi Rosa, do you have a bed space available for January?", sentAt: ago(days(1)) },
+        { id: "msg-rosa-2", threadId: "thread-charlie-rosa", senderId: "rosa", text: "Yes, there is a bed space available. Please visit to see the room.", sentAt: ago(hours(23)) },
+      ],
+    },
+    {
+      id: "thread-mark-nel",
+      listingId: "mang-nel-jacob-rooms",
+      studentId: "mark",
+      ownerId: "mang-nel",
+      createdAt: ago(hours(5)),
+      readAt: { mark: ago(hours(4) + minutes(1)), "mang-nel": ago(hours(4) - minutes(1)) },
+      messages: [
+        { id: "msg-nel-1", threadId: "thread-mark-nel", senderId: "mark", text: "Hello Mang Nel, is a room still available?", sentAt: ago(hours(5)) },
+        { id: "msg-nel-2", threadId: "thread-mark-nel", senderId: "mang-nel", text: "Sorry, the room is taken.", sentAt: ago(hours(4)) },
+      ],
+    },
+    {
+      id: "thread-charlie-nico",
+      listingId: "nico-pearl-dorm",
+      studentId: "charlie",
+      ownerId: "nico",
+      createdAt: ago(hours(4)),
+      readAt: { charlie: ago(hours(3) + minutes(1)), nico: ago(hours(3) - minutes(1)) },
+      messages: [
+        { id: "msg-nico-1", threadId: "thread-charlie-nico", senderId: "charlie", text: "Hi, can I visit the dorm before deciding?", sentAt: ago(hours(4)) },
+        { id: "msg-nico-pay-first", threadId: "thread-charlie-nico", senderId: "nico", text: "Please send the deposit before viewing; GCash first will hold the room.", sentAt: ago(hours(3)) },
+      ],
+    },
+  ];
+  const reports: Report[] = [{
+    id: "report-demo-payment-first",
+    targetType: "message",
+    kind: "message",
+    targetId: "msg-nico-pay-first",
+    listingId: "nico-pearl-dorm",
+    messageId: "msg-nico-pay-first",
+    quotedMessage: "Please send the deposit before viewing; GCash first will hold the room.",
+    reporterId: "charlie",
+    source: "user",
+    reason: ["Requests payment before viewing"],
+    status: "open",
+    details: "Sample safety report for the demo queue.",
+    createdAt: ago(hours(3)),
+  }];
+  return { threads, reports };
+}
+
+const INITIAL_MESSAGING_DATA = createSampleMessagingData();
+export const MESSAGE_THREADS = INITIAL_MESSAGING_DATA.threads;
+export const MESSAGES: Message[] = MESSAGE_THREADS.flatMap((thread) => thread.messages);
+export const REPORTS = INITIAL_MESSAGING_DATA.reports;
 
 export const ROOMMATE_LISTINGS: RoommateListing[] = [
   {

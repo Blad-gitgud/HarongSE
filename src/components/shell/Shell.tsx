@@ -13,8 +13,16 @@ import { getSessionTimeoutStatus, SESSION_TIMEOUT_SECONDS } from "@/lib/session"
 export function Shell({ children }: { children: ReactNode }) {
   const { user } = useAppState();
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
+    if (!("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV !== "production") {
+      navigator.serviceWorker.getRegistrations()
+        .then((registrations) => Promise.all(registrations.map((registration) => registration.unregister())))
+        .catch((error: unknown) => {
+          console.error("Unable to remove the HARONG service worker in development.", error);
+        });
+      return;
+    }
+    navigator.serviceWorker.register("/sw.js?v=2").catch((error: unknown) => {
       console.error("Unable to register the HARONG service worker.", error);
     });
   }, []);

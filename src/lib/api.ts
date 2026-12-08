@@ -1,13 +1,15 @@
 import {
   LISTINGS,
-  MESSAGES,
   MESSAGE_THREADS,
   PREFERENCE_PROFILES,
+  REPORTS,
   REVIEWS,
   ROOMMATE_LISTINGS,
   USERS,
+  createSampleMessagingData,
 } from "@/data/demo";
 import { NCF_LOCATION } from "@/lib/constants";
+import { distanceMeters, MAX_MAP_RADIUS_METERS } from "@/lib/geo";
 import { evaluateListingFlags, newFlagReasons } from "@/lib/flags";
 import type {
   DeclaredSafety,
@@ -44,10 +46,27 @@ import {
   restoreHiddenListing,
   type ModerationState,
 } from "@/lib/moderation";
-import { canMessageListing, clearUnreadForUser, findThreadForListing } from "@/lib/messages";
+import {
+  canMessageListing,
+  clearUnreadForUser,
+  findThreadForListing,
+  hasUnreadMessage,
+  isThreadParticipant,
+  messageValidationError,
+  unreadMessageCount,
+} from "@/lib/messages";
 import { buildNotifications, type NotificationState } from "@/lib/notifications";
 import { buildOutboxEntries, createPasswordResetEntry, type OutboxState } from "@/lib/outbox";
 import { USER_REPORT_REASONS } from "@/lib/reporting";
+import { validateData } from "@/lib/validateData";
+
+if (process.env.NODE_ENV === "development") {
+  try {
+    validateData({ users: USERS, listings: LISTINGS, threads: MESSAGE_THREADS, reports: REPORTS, reviews: REVIEWS });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : "HARONG demo data validation failed.", error);
+  }
+}
 
 export interface ListingFilters {
   q?: string;
@@ -64,7 +83,7 @@ export interface ListingFilters {
 export function getDemoAccounts(role: User["role"]): User[] {
   const demoIds: Record<User["role"], string[]> = {
     student: ["charlie", "mark"],
-    owner: ["tim", "rosa", "mang-nel"],
+    owner: ["tim", "rosa", "mang-nel", "nico"],
     admin: ["ava"],
   };
   const users = getDemoUsers();
@@ -150,11 +169,16 @@ export async function deleteDemoUserData(userId: string): Promise<void> {
     listings.filter((listing) => listing.ownerId === userId).map((listing) => listing.id),
   );
   clearListingAssets(removedListingIds);
-  const threads = loadCollection(DEMO_STORAGE_KEYS.threads, MESSAGE_THREADS);
+  const threads = getMessageThreads();
   const removedThreadIds = new Set(
     threads
       .filter((thread) => thread.studentId === userId || thread.ownerId === userId)
       .map((thread) => thread.id),
+  );
+  const removedMessageIds = new Set(
+    threads.flatMap((thread) => removedThreadIds.has(thread.id)
+      ? thread.messages.map((message) => message.id)
+      : []),
   );
 
   persistCollection(DEMO_STORAGE_KEYS.accounts, users.filter((user) => user.id !== userId));
@@ -182,9 +206,13 @@ export async function deleteDemoUserData(userId: string): Promise<void> {
     threads.filter((thread) => !removedThreadIds.has(thread.id)),
   );
   persistCollection(
-    DEMO_STORAGE_KEYS.messages,
-    loadCollection(DEMO_STORAGE_KEYS.messages, MESSAGES)
-      .filter((message) => !removedThreadIds.has(message.threadId)),
+    DEMO_STORAGE_KEYS.reports,
+    loadCollection<Report>(DEMO_STORAGE_KEYS.reports, createSampleMessagingData().reports)
+      .filter((report) =>
+        report.reporterId !== userId &&
+        !removedListingIds.has(report.listingId ?? "") &&
+        !removedMessageIds.has(report.messageId ?? report.targetId) &&
+        !(report.targetType === "user" && report.targetId === userId)),
   );
   persistCollection(
     DEMO_STORAGE_KEYS.compare,
@@ -200,6 +228,64 @@ export function getDemoUserByEmail(email: string): User | null {
 function loadCollection<T>(key: string, fallback: T[]): T[] {
   const stored = loadFromStorage<unknown>(key, null);
   return Array.isArray(stored) ? (stored as T[]) : fallback;
+}
+
+function getMessageThreads(): MessageThread[] {
+  const stored = loadFromStorage<unknown>(DEMO_STORAGE_KEYS.threads, null);
+  if (!Array.isArray(stored)) return createSampleMessagingData().threads;
+  if (stored.every(isMessageThread)) return stored;
+
+  const legacyMessages = loadFromStorage<unknown>(DEMO_STORAGE_KEYS.messages, []);
+  const messages = Array.isArray(legacyMessages) ? legacyMessages : [];
+  const migrated = stored.flatMap((value): MessageThread[] => {
+    if (!value || typeof value !== "object") return [];
+    const raw = value as Record<string, unknown>;
+    if (typeof raw.id !== "string" || typeof raw.listingId !== "string" ||
+        typeof raw.studentId !== "string" || typeof raw.ownerId !== "string") return [];
+    const createdAt = typeof raw.updatedAt === "string" ? raw.updatedAt : new Date().toISOString();
+    const unreadFor = Array.isArray(raw.unreadFor) ? raw.unreadFor : [];
+    const readAt: MessageThread["readAt"] = {};
+    for (const participantId of [raw.studentId, raw.ownerId]) {
+      if (!unreadFor.includes(participantId)) readAt[participantId] = createdAt;
+    }
+    const threadMessages = messages.flatMap((item): Message[] => {
+      if (!item || typeof item !== "object") return [];
+      const old = item as Record<string, unknown>;
+      if (old.threadId !== raw.id || typeof old.id !== "string" || typeof old.senderId !== "string") return [];
+      const text = typeof old.text === "string" ? old.text : typeof old.body === "string" ? old.body : "";
+      const sentAt = typeof old.sentAt === "string"
+        ? old.sentAt
+        : typeof old.createdAt === "string" ? old.createdAt : createdAt;
+      return [{ id: old.id, threadId: raw.id as string, senderId: old.senderId, text, sentAt }];
+    });
+    return [{
+      id: raw.id,
+      listingId: raw.listingId,
+      studentId: raw.studentId,
+      ownerId: raw.ownerId,
+      createdAt,
+      messages: threadMessages,
+      readAt,
+    }];
+  });
+  persistCollection(DEMO_STORAGE_KEYS.threads, migrated);
+  return migrated;
+}
+
+function isMessageThread(value: unknown): value is MessageThread {
+  if (!value || typeof value !== "object") return false;
+  const thread = value as Partial<MessageThread>;
+  return typeof thread.id === "string" &&
+    typeof thread.listingId === "string" &&
+    typeof thread.studentId === "string" &&
+    typeof thread.ownerId === "string" &&
+    typeof thread.createdAt === "string" &&
+    Array.isArray(thread.messages) &&
+    Boolean(thread.readAt && typeof thread.readAt === "object" && !Array.isArray(thread.readAt));
+}
+
+function lastMessageTime(thread: MessageThread): string {
+  return thread.messages[thread.messages.length - 1]?.sentAt ?? thread.createdAt;
 }
 
 function persistCollection<T>(key: string, value: T[]): void {
@@ -338,6 +424,9 @@ export async function saveListing(
   if (owner.role !== "owner" || listing.ownerId !== owner.id) {
     throw new Error("Only the listing owner can publish this place.");
   }
+  if (distanceMeters(NCF_LOCATION, listing) > MAX_MAP_RADIUS_METERS) {
+    throw new Error("Listing locations must be within 2 km of NCF.");
+  }
 
   const listings = loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS);
   const existing = listings.find((item) => item.id === listing.id);
@@ -361,7 +450,7 @@ export async function saveListing(
   const nextListings = existing
     ? listings.map((item) => item.id === listing.id ? listingToPersist : item)
     : [...listings, listingToPersist];
-  const reports = loadCollection<Report>(DEMO_STORAGE_KEYS.reports, []);
+  const reports = loadCollection<Report>(DEMO_STORAGE_KEYS.reports, createSampleMessagingData().reports);
   const openFlag = reports.find(
     (report) =>
       report.source === "system" &&
@@ -414,7 +503,7 @@ export async function removeListing(id: string, ownerId: string): Promise<void> 
   notifyDemoStateChanged();
   persistCollection(
     DEMO_STORAGE_KEYS.reports,
-    loadCollection<Report>(DEMO_STORAGE_KEYS.reports, []).filter(
+    loadCollection<Report>(DEMO_STORAGE_KEYS.reports, createSampleMessagingData().reports).filter(
       (report) => report.targetId !== id,
     ),
   );
@@ -474,7 +563,7 @@ export async function removeRoommateListing(id: string, userId: string): Promise
   notifyDemoStateChanged();
   persistCollection(
     DEMO_STORAGE_KEYS.reports,
-    loadCollection<Report>(DEMO_STORAGE_KEYS.reports, []).filter(
+    loadCollection<Report>(DEMO_STORAGE_KEYS.reports, createSampleMessagingData().reports).filter(
       (report) => !(report.targetType === "roommate" && report.targetId === id),
     ),
   );
@@ -519,18 +608,19 @@ export async function getMatchCandidates(): Promise<MatchCandidate[]> {
 
 export async function getReports(): Promise<Report[]> {
   await Promise.resolve();
-  return loadCollection(DEMO_STORAGE_KEYS.reports, []);
+  return loadCollection(DEMO_STORAGE_KEYS.reports, createSampleMessagingData().reports);
 }
 
 export function getModerationState(): ModerationState {
+  const threads = getMessageThreads();
   return {
     listings: loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS).map(withListingPhotos),
-    reports: loadCollection<Report>(DEMO_STORAGE_KEYS.reports, []),
+    reports: loadCollection<Report>(DEMO_STORAGE_KEYS.reports, createSampleMessagingData().reports),
     users: getDemoUsers(),
     log: loadCollection<ModerationLog>(DEMO_STORAGE_KEYS.moderationLog, []),
     roommateListings: loadCollection(DEMO_STORAGE_KEYS.roommateListings, ROOMMATE_LISTINGS),
-    messages: loadCollection(DEMO_STORAGE_KEYS.messages, MESSAGES),
-    threads: loadCollection(DEMO_STORAGE_KEYS.threads, MESSAGE_THREADS),
+    messages: threads.flatMap((thread) => thread.messages),
+    threads,
     reviews: loadCollection<Review>(DEMO_STORAGE_KEYS.reviews, REVIEWS),
   };
 }
@@ -539,6 +629,7 @@ function toNotificationState(state: ModerationState): NotificationState {
   return {
     listings: state.listings,
     messages: state.messages ?? [],
+    threads: state.threads ?? [],
     reports: state.reports,
     reviews: state.reviews ?? [],
     log: state.log,
@@ -557,6 +648,7 @@ function toOutboxState(state: ModerationState): OutboxState {
     users: state.users,
     listings: state.listings,
     messages: state.messages ?? [],
+    threads: state.threads ?? [],
     log: state.log,
   };
 }
@@ -592,6 +684,7 @@ function persistModerationState(state: ModerationState, previousState?: Moderati
   persistCollection(DEMO_STORAGE_KEYS.reports, state.reports);
   persistCollection(DEMO_STORAGE_KEYS.accounts, state.users);
   persistCollection(DEMO_STORAGE_KEYS.moderationLog, state.log);
+  if (state.threads) persistCollection(DEMO_STORAGE_KEYS.threads, state.threads);
   if (state.reviews) persistCollection(DEMO_STORAGE_KEYS.reviews, state.reviews);
   if (previousState) {
     appendNotificationChanges(previousState, state);
@@ -652,27 +745,32 @@ export async function updateAccountStatus(
 
 export async function getThreadsForUser(userId: string): Promise<MessageThread[]> {
   await Promise.resolve();
-  return loadCollection(DEMO_STORAGE_KEYS.threads, MESSAGE_THREADS)
+  return getMessageThreads()
     .filter((thread) => thread.studentId === userId || thread.ownerId === userId)
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    .sort((a, b) => lastMessageTime(b).localeCompare(lastMessageTime(a)));
+}
+
+export function getUnreadMessageCount(userId: string): number {
+  return getMessageThreads()
+    .filter((thread) => thread.studentId === userId || thread.ownerId === userId)
+    .reduce((total, thread) => total + unreadMessageCount(thread, userId), 0);
 }
 
 export async function getThread(threadId: string): Promise<MessageThread | null> {
   await Promise.resolve();
-  return loadCollection(DEMO_STORAGE_KEYS.threads, MESSAGE_THREADS)
+  return getMessageThreads()
     .find((thread) => thread.id === threadId) ?? null;
 }
 
 export async function getThreadMessages(threadId: string): Promise<Message[]> {
   await Promise.resolve();
-  return loadCollection(DEMO_STORAGE_KEYS.messages, MESSAGES)
-    .filter((message) => message.threadId === threadId)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const thread = getMessageThreads().find((item) => item.id === threadId);
+  return [...(thread?.messages ?? [])].sort((a, b) => a.sentAt.localeCompare(b.sentAt));
 }
 
 export async function getMessageById(messageId: string): Promise<Message | null> {
   await Promise.resolve();
-  return loadCollection(DEMO_STORAGE_KEYS.messages, MESSAGES)
+  return getMessageThreads().flatMap((thread) => thread.messages)
     .find((message) => message.id === messageId) ?? null;
 }
 
@@ -689,7 +787,7 @@ export async function findOrCreateThread(
   }
   if (!listing) throw new Error("This listing is not available.");
   if (!canMessageListing(student, listing)) throw new Error("You cannot message your own listing.");
-  const threads = loadCollection(DEMO_STORAGE_KEYS.threads, MESSAGE_THREADS);
+  const threads = getMessageThreads();
   const existing = findThreadForListing(threads, studentId, listingId);
   if (existing) return existing;
   const thread: MessageThread = {
@@ -697,8 +795,9 @@ export async function findOrCreateThread(
     listingId,
     studentId,
     ownerId: listing.ownerId,
-    updatedAt: new Date().toISOString(),
-    unreadFor: [],
+    createdAt: new Date().toISOString(),
+    messages: [],
+    readAt: { [studentId]: new Date().toISOString(), [listing.ownerId]: new Date().toISOString() },
   };
   persistCollection(DEMO_STORAGE_KEYS.threads, [...threads, thread]);
   incrementListingInsight(listingId, "inquiries");
@@ -709,38 +808,45 @@ export async function findOrCreateThread(
 export async function sendThreadMessage(
   threadId: string,
   senderId: string,
-  body: string,
+  text: string,
+  options: { automated?: boolean } = {},
 ): Promise<Message> {
   await Promise.resolve();
-  const text = body.trim();
-  if (!text) throw new Error("Write a message before sending.");
-  const threads = loadCollection(DEMO_STORAGE_KEYS.threads, MESSAGE_THREADS);
+  const threads = getMessageThreads();
   const thread = threads.find((item) => item.id === threadId);
-  if (!thread || (thread.studentId !== senderId && thread.ownerId !== senderId)) {
+  if (!thread) {
     throw new Error("This conversation is not available to your account.");
   }
   const sender = getDemoUsers().find((user) => user.id === senderId);
   if (sender?.suspended) throw new Error("This account is suspended.");
-  const recipientId = thread.studentId === senderId ? thread.ownerId : thread.studentId;
+  if (options.automated && senderId !== thread.ownerId) {
+    throw new Error("Only the listing owner can send an automated sample reply.");
+  }
+  const validationError = options.automated
+    ? !isThreadParticipant(thread, senderId)
+      ? "This conversation is not available to your account."
+      : !text.trim()
+        ? "Write a message before sending."
+        : text.length > 500
+          ? "Messages can be up to 500 characters."
+          : null
+    : messageValidationError(thread, senderId, text);
+  if (validationError) throw new Error(validationError);
+  const sentAt = new Date().toISOString();
   const message: Message = {
     id: createId("message"),
     threadId,
-    listingId: thread.listingId,
     senderId,
-    recipientId,
-    body: text,
-    createdAt: new Date().toISOString(),
+    text: text.trim(),
+    sentAt,
+    automated: options.automated,
   };
   const previousState = getModerationState();
-  persistCollection(DEMO_STORAGE_KEYS.messages, [
-    ...loadCollection(DEMO_STORAGE_KEYS.messages, MESSAGES),
-    message,
-  ]);
   persistCollection(DEMO_STORAGE_KEYS.threads, threads.map((item) => item.id === threadId
     ? {
         ...item,
-        updatedAt: message.createdAt,
-        unreadFor: [...new Set([...item.unreadFor.filter((id) => id !== senderId), recipientId])],
+        messages: [...item.messages, message],
+        readAt: { ...item.readAt, [senderId]: sentAt },
       }
     : item));
   appendNotificationChanges(previousState, getModerationState());
@@ -751,12 +857,12 @@ export async function sendThreadMessage(
 
 export async function markThreadRead(threadId: string, userId: string): Promise<void> {
   await Promise.resolve();
-  const threads = loadCollection(DEMO_STORAGE_KEYS.threads, MESSAGE_THREADS);
+  const threads = getMessageThreads();
   const thread = threads.find((item) => item.id === threadId);
   if (!thread || (thread.studentId !== userId && thread.ownerId !== userId)) {
     throw new Error("This conversation is not available to your account.");
   }
-  if (!thread.unreadFor.includes(userId)) return;
+  if (!hasUnreadMessage(thread, userId)) return;
   persistCollection(DEMO_STORAGE_KEYS.threads, threads.map((item) =>
     item.id === threadId ? clearUnreadForUser(item, userId) : item));
   notifyDemoStateChanged();
@@ -769,17 +875,16 @@ export async function reportMessage(
   details: string,
 ): Promise<boolean> {
   await Promise.resolve();
-  const message = loadCollection(DEMO_STORAGE_KEYS.messages, MESSAGES)
-    .find((item) => item.id === messageId);
+  const message = await getMessageById(messageId);
   if (!message) throw new Error("The message could not be found.");
   const reporter = getDemoUsers().find((user) => user.id === reporterId);
-  const thread = loadCollection(DEMO_STORAGE_KEYS.threads, MESSAGE_THREADS)
+  const thread = getMessageThreads()
     .find((item) => item.id === message.threadId);
   if (!reporter || reporter.suspended ||
       !thread || (thread.studentId !== reporterId && thread.ownerId !== reporterId)) {
     throw new Error("Only an active conversation participant can report this message.");
   }
-  const reports = loadCollection<Report>(DEMO_STORAGE_KEYS.reports, []);
+  const reports = loadCollection<Report>(DEMO_STORAGE_KEYS.reports, createSampleMessagingData().reports);
   const duplicate = reports.some((report) =>
     report.kind === "message" && report.messageId === messageId && report.reporterId === reporterId);
   if (duplicate) return false;
@@ -788,9 +893,9 @@ export async function reportMessage(
     targetType: "message",
     kind: "message",
     targetId: messageId,
-    listingId: message.listingId,
+    listingId: thread.listingId,
     messageId,
-    quotedMessage: message.body,
+    quotedMessage: message.text,
     reporterId,
     source: "user",
     reason: [reason],
@@ -843,7 +948,7 @@ export async function saveUserReport(
       .find((item) => item.id === targetId && item.listingId === listingId && !item.hidden)
     : undefined;
   if (targetType === "review" && !review) throw new Error("This review is not available.");
-  const reports = loadCollection<Report>(DEMO_STORAGE_KEYS.reports, []);
+  const reports = loadCollection<Report>(DEMO_STORAGE_KEYS.reports, createSampleMessagingData().reports);
   const duplicate = reports.some(
     (report) =>
       report.source === "user" &&

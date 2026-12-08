@@ -1,6 +1,7 @@
 import type {
   Listing,
   Message,
+  MessageThread,
   ModerationLog,
   Report,
   Review,
@@ -10,6 +11,7 @@ import type {
 export interface NotificationState {
   listings: Listing[];
   messages: Message[];
+  threads: MessageThread[];
   reports: Report[];
   reviews: Review[];
   log?: ModerationLog[];
@@ -37,9 +39,12 @@ export function buildNotifications(
   const oldMessageIds = new Set(previous.messages.map((item) => item.id));
   for (const message of next.messages) {
     if (oldMessageIds.has(message.id)) continue;
-    const listing = next.listings.find((item) => item.id === message.listingId);
+    const thread = next.threads.find((item) => item.id === message.threadId);
+    if (!thread) throw new Error(`Cannot notify about message "${message.id}" without its thread.`);
+    const recipientId = message.senderId === thread.studentId ? thread.ownerId : thread.studentId;
+    const listing = next.listings.find((item) => item.id === thread.listingId);
     events.push(notification(
-      message.recipientId,
+      recipientId,
       message.id,
       "new_message",
       "New message",

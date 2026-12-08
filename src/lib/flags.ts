@@ -1,6 +1,12 @@
 import type { Listing, User } from "@/types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+export const PAYMENT_FIRST_PHRASES = ["pay first", "gcash first", "deposit before viewing"] as const;
+
+export function containsPaymentFirstWording(text: string): boolean {
+  const wording = text.toLocaleLowerCase();
+  return PAYMENT_FIRST_PHRASES.some((phrase) => wording.includes(phrase));
+}
 
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -74,7 +80,7 @@ export function evaluateListingFlags(
   }
 
   const wording = `${candidate.name} ${candidate.description}`.toLocaleLowerCase();
-  if (["pay first", "gcash first", "deposit before viewing"].some((phrase) => wording.includes(phrase))) {
+  if (containsPaymentFirstWording(wording)) {
     flags.push("Name or description contains payment-first wording.");
   }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildNotifications, type NotificationState } from "./notifications";
-import type { Listing, Report } from "@/types";
+import type { Listing, Message, MessageThread, Report } from "@/types";
 
 const listing: Listing = {
   id: "listing-1",
@@ -23,12 +23,42 @@ const listing: Listing = {
 const emptyState: NotificationState = {
   listings: [listing],
   messages: [],
+  threads: [],
   reports: [],
   reviews: [],
   log: [],
 };
 
 describe("notification event builder", () => {
+  it("creates an unread notification for a new message recipient", () => {
+    const thread: MessageThread = {
+      id: "thread-1",
+      listingId: listing.id,
+      studentId: "student-1",
+      ownerId: "owner-1",
+      createdAt: new Date(0).toISOString(),
+      messages: [],
+      readAt: {},
+    };
+    const message: Message = {
+      id: "message-1",
+      threadId: thread.id,
+      senderId: thread.studentId,
+      text: "Hello",
+      sentAt: new Date(1).toISOString(),
+    };
+    const result = buildNotifications(
+      emptyState,
+      { ...emptyState, threads: [thread], messages: [message] },
+      2,
+    );
+    expect(result).toMatchObject([{
+      kind: "new_message",
+      userId: thread.ownerId,
+      href: `/messages/${thread.id}`,
+    }]);
+  });
+
   it("includes the reason when a listing is hidden or restored", () => {
     const hidden = { ...listing, hidden: true, hiddenReason: "Verify the entrance details." };
     const hiddenEvent = buildNotifications(emptyState, { ...emptyState, listings: [hidden] }, 1)[0];

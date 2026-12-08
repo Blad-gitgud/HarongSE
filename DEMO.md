@@ -35,7 +35,7 @@ Presenter mode in the DemoBar has the same four scenarios as checklists. Progres
 ## 3. Owner posts and manages a listing
 
 1. Switch to **Owner → Tim** and open **My listings**.
-2. Select **Create a listing**, complete the required details, choose a street, and move the map pin.
+2. Select **Create a listing**, complete the required details, choose a street, and click or drag the schematic map pin (or use arrow keys and the step control).
 3. Publish, edit the listing, and update its vacancy from the dashboard. Cards and details show when a listing was last updated; the NCF Nest sample is intentionally stale. **[Doc]**
 4. On a stale listing, use **Confirm still available** to clear its nudge, or open **Update vacancy**. The banner counts listings that need attention. **[Doc]**
 5. Student views and newly created inquiry threads increment local counters shown on each owner listing row. **[Extra]**
@@ -59,7 +59,7 @@ Presenter mode in the DemoBar has the same four scenarios as checklists. Progres
 
 - The native Android app is not built; this responsive web app stands in for the demo.
 - Email is simulated. No confirmation or reset emails are sent.
-- Sample data is fictional; registration, messages, reports, and changes remain local to the browser.
+- Sample data is fictional; registration, messages, simulated owner replies, reports, and changes remain local to the browser. No messages or emails are sent.
 - There is no backend, database, real authentication, or production account security.
-- The interactive map needs internet access to load OpenStreetMap tiles. If tiles fail, the listing map shows an approximate local scatter instead.
+- The SVG map uses approximate sample coordinates, has no tiles or street geometry, and works offline. External map-app directions need internet.
 - Analytics exports are aggregated, suppress groups under five listings, and contain no names, contacts, or messages.

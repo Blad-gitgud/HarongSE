@@ -33,6 +33,7 @@ npm test
 - `/roommates` — sample roommate listings and matching
 - `/dashboard` — owner listing management
 - `/messages` — sample listing conversations
+- `/messages/[id]` — participant-only demo thread with local simulated replies
 - `/notifications` — local demo notifications for messages, moderation, reports, and ratings
 - `/demo/outbox` — simulated confirmation, reset, message, and moderation email previews
 - `/admin/queue` — demo moderation queue
@@ -55,7 +56,9 @@ The DemoBar links to the simulated email outbox. Outbox entries are previews onl
 
 ## Resetting the demo
 
-Use **Reset demo data** in the top DemoBar to clear saved changes and restore the sample state. Alternatively, clear this site's localStorage in the browser. The campus location in `src/lib/constants.ts` is an approximate Naga City placeholder and should be replaced with exact campus coordinates. OpenStreetMap tiles need an internet connection.
+Use **Reset demo data** in the top DemoBar to clear saved changes and restore the sample state. Alternatively, clear this site's localStorage in the browser. The map is a schematic SVG rendered from approximate sample coordinates and works offline; it does not use map tiles or show street geometry. The campus location in `src/lib/constants.ts` is an approximate Naga City placeholder and should be replaced with exact campus coordinates. External directions links open a map app and need internet.
+
+The service worker shows the HARONG offline page only when the browser reports that it is offline and a requested page is not cached. Messaging, moderation, map placement, and other features remain local simulations; no message or email is sent.
 
 Open **Demo guide** in the DemoBar for four presenter scenarios with saved checklist progress. Press **Shift+R** to open the reset confirmation.
 

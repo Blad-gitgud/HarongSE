@@ -22,7 +22,7 @@ export function MessageReportModal({ message, onClose }: { message: Message; onC
 
   return (
     <Modal title="Report message" onClose={onClose}>
-      <blockquote className="reported-message-quote">“{message.body}”</blockquote>
+      <blockquote className="reported-message-quote">“{message.text}”</blockquote>
       <form className="report-form" onSubmit={async (event) => {
         event.preventDefault();
         setSaving(true);
