@@ -846,7 +846,7 @@ export async function sendThreadMessage(
     ? {
         ...item,
         messages: [...item.messages, message],
-        readAt: { ...item.readAt, [senderId]: sentAt },
+        readAt: options.automated ? item.readAt : { ...item.readAt, [senderId]: sentAt },
       }
     : item));
   appendNotificationChanges(previousState, getModerationState());

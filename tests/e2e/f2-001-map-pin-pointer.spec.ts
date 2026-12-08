@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { resetDemoData } from "./helpers";
 
 test("F2-001 overlapping map labels do not block pin selection", async ({ page }) => {
+  await resetDemoData(page);
   await page.goto(
     "/listings?min=3000&max=7000&street=Pe%C3%B1afrancia+Ave&facilities=Wi-Fi&availableOnly=true&sort=price-asc",
   );

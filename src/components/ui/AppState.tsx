@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { getDemoUsers } from "@/lib/api";
+import { USERS } from "@/data/demo";
 import {
   loadCompareIds,
   loadRole,
@@ -52,6 +53,8 @@ const DEFAULT_USER_BY_ROLE: Record<UserRole, string> = {
 
 const listeners = new Set<() => void>();
 let revision = 0;
+let usersSnapshotRevision = -1;
+let usersSnapshot = USERS;
 
 function subscribe(listener: () => void) {
   const handleChange = () => {
@@ -77,6 +80,14 @@ function getRevision() {
   return revision;
 }
 
+function getUsersSnapshot() {
+  if (usersSnapshotRevision !== revision) {
+    usersSnapshot = getDemoUsers();
+    usersSnapshotRevision = revision;
+  }
+  return usersSnapshot;
+}
+
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const showToast = useToast();
   const role = useSyncExternalStore<UserRole>(subscribe, loadRole, () => "student");
@@ -87,6 +98,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const getRecentlyViewedIds = useCallback(() => loadRecentlyViewedIds(savedUserId), [savedUserId]);
   const recentlyViewedIds = useSyncExternalStore(subscribe, getRecentlyViewedIds, () => EMPTY_COMPARE_IDS);
   useSyncExternalStore(subscribe, getRevision, () => 0);
+  const users = useSyncExternalStore(subscribe, getUsersSnapshot, () => USERS);
 
   const setRole = useCallback((nextRole: UserRole) => {
     const accounts = getDemoUsers().filter((sampleUser) => sampleUser.role === nextRole);
@@ -183,7 +195,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     showToast("Demo data reset to the sample defaults.");
   }, [showToast]);
 
-  const users = getDemoUsers();
   const user =
     users.find((sampleUser) => sampleUser.id === savedUserId && sampleUser.role === role) ??
     users.find((sampleUser) => sampleUser.id === DEFAULT_USER_BY_ROLE[role]) ??
