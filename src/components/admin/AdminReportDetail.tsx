@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink, ShieldAlert } from "lucide-react";
 import { AdminGate } from "@/components/admin/AdminGate";
@@ -39,6 +40,7 @@ export function AdminReportDetail() {
   const [otherListings, setOtherListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [decision, setDecision] = useState<ModerationDecision>("dismiss");
+  const [photoIndex, setPhotoIndex] = useState(0);
   const [note, setNote] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -102,7 +104,8 @@ export function AdminReportDetail() {
   const hasListing = Boolean(listing);
   const canSuspend = Boolean(owner);
   const availableDecisions = DECISIONS.filter((item) =>
-    item.value !== "hide_listing" || hasListing);
+    (item.value !== "hide_listing" || hasListing) &&
+    (item.value !== "remove_photo" || Boolean(listing?.photos?.length)));
 
   return (
     <AdminGate>
@@ -113,7 +116,9 @@ export function AdminReportDetail() {
           <div className="moderation-preview-column">
             <Card className="moderation-preview-card">
               {listing && <>
-                <PhotoPlaceholder className="moderation-listing-photo" />
+                {listing.photos?.[photoIndex]
+                  ? <Image className="moderation-listing-photo moderation-photo-image" src={listing.photos[photoIndex]} alt={`${listing.name}, photo ${photoIndex + 1}`} width={640} height={360} unoptimized />
+                  : <PhotoPlaceholder className="moderation-listing-photo" />}
                 <h2>{listing.name}</h2><p>{listing.description}</p>
                 <dl className="moderation-facts"><div><dt>Street</dt><dd>{listing.street}</dd></div><div><dt>Price</dt><dd>₱{listing.price.toLocaleString()} / month</dd></div><div><dt>Vacancy</dt><dd>{listing.vacancy}</dd></div></dl>
                 <Link className="review-link" href={`/listings/${listing.id}`}><ExternalLink size={14} /> Open listing</Link>
@@ -148,16 +153,23 @@ export function AdminReportDetail() {
               <legend>Decision</legend>
               {availableDecisions.map((item) => (
                 <label key={item.value} className="decision-option">
-                  <input type="radio" name="moderation-decision" value={item.value} checked={decision === item.value} disabled={item.value === "remove_photo" || (item.value === "suspend_account" && !canSuspend)} onChange={() => setDecision(item.value)} />
+                  <input type="radio" name="moderation-decision" value={item.value} checked={decision === item.value} disabled={item.value === "suspend_account" && !canSuspend} onChange={() => setDecision(item.value)} />
                   <span>{item.label}</span>
-                  {item.value === "remove_photo" && <small>No reported photos are attached to this demo item.</small>}
                 </label>
               ))}
             </fieldset>
+            {decision === "remove_photo" && listing?.photos?.length ? (
+              <div className="form-field">
+                <label className="field-label" htmlFor="reported-photo">Photo to remove</label>
+                <select id="reported-photo" className="text-input" value={photoIndex} onChange={(event) => setPhotoIndex(Number(event.target.value))}>
+                  {listing.photos.map((_, index) => <option value={index} key={index}>Photo {index + 1}{index === 0 ? " (cover)" : ""}</option>)}
+                </select>
+              </div>
+            ) : null}
             <label className="field-label" htmlFor="moderation-note">Required note</label>
             <textarea id="moderation-note" className="text-input textarea-input" rows={4} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />
             <div className="moderation-reminder"><ShieldAlert size={18} /><p>Flags are indications, not findings of fraud. A hidden listing can be restored.</p></div>
-            <Button disabled={!note.trim() || (decision === "suspend_account" && !canSuspend)} onClick={() => setConfirmOpen(true)}>Apply decision</Button>
+            <Button disabled={!note.trim() || (decision === "suspend_account" && !canSuspend) || (decision === "remove_photo" && !listing?.photos?.length)} onClick={() => setConfirmOpen(true)}>Apply decision</Button>
           </Card>
         </div>
         {confirmOpen && (
@@ -167,7 +179,7 @@ export function AdminReportDetail() {
             <div className="modal-actions"><Button variant="outline" disabled={saving} onClick={() => setConfirmOpen(false)}>Cancel</Button><Button disabled={saving} onClick={async () => {
               setSaving(true);
               try {
-                await makeModerationDecision(report.id, decision, note, user.id);
+                await makeModerationDecision(report.id, decision, note, user.id, photoIndex);
                 showToast("Decision applied and added to the moderation log.");
                 router.push("/admin/queue");
               } catch (error) {

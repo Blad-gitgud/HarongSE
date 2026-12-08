@@ -44,6 +44,18 @@ describe("moderation decisions", () => {
     expect(result.log[0].action).toBe("restore_listing");
   });
 
+  it("removes the selected listing photo and appends one moderation log entry", () => {
+    const state = fixture();
+    const photos = ["cover-photo", "reported-photo", "another-photo"];
+    state.listings[0] = { ...state.listings[0], photos };
+    const result = applyDecision(state, "report-1", "remove_photo", "Removed reported content.", "ava", 1);
+    expect(result.listings[0].photos).toEqual(["cover-photo", "another-photo"]);
+    expect(result.reports[0].status).toBe("resolved");
+    expect(result.log).toHaveLength(1);
+    expect(result.log[0].action).toBe("remove_photo");
+    expect(result.log[0].listingId).toBe(state.listings[0].id);
+  });
+
   it("suspends and reactivates an owner, hiding and restoring moderated listings", () => {
     const state = fixture();
     const suspended = applyDecision(state, "report-1", "suspend_account", "Repeated misleading details.", "ava");

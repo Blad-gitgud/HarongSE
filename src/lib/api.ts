@@ -460,7 +460,7 @@ export async function getReports(): Promise<Report[]> {
 
 export function getModerationState(): ModerationState {
   return {
-    listings: loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS),
+    listings: loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS).map(withListingPhotos),
     reports: loadCollection<Report>(DEMO_STORAGE_KEYS.reports, []),
     users: getDemoUsers(),
     log: loadCollection<ModerationLog>(DEMO_STORAGE_KEYS.moderationLog, []),
@@ -471,7 +471,20 @@ export function getModerationState(): ModerationState {
 }
 
 function persistModerationState(state: ModerationState): void {
-  persistCollection(DEMO_STORAGE_KEYS.listings, state.listings);
+  for (const listing of state.listings) {
+    const result = saveListingPhotos(listing.id, listing.photos ?? []);
+    if (result !== "saved") {
+      throw new Error(result === "budget-exceeded"
+        ? "Photo storage is full in this demo. Remove a photo or use smaller images."
+        : "Photos could not be saved in this browser.");
+    }
+  }
+  persistCollection(DEMO_STORAGE_KEYS.listings, state.listings.map((listing) => ({
+    ...listing,
+    photos: undefined,
+    views: undefined,
+    inquiries: undefined,
+  })));
   persistCollection(DEMO_STORAGE_KEYS.reports, state.reports);
   persistCollection(DEMO_STORAGE_KEYS.accounts, state.users);
   persistCollection(DEMO_STORAGE_KEYS.moderationLog, state.log);
@@ -483,9 +496,10 @@ export async function makeModerationDecision(
   decision: ModerationDecision,
   note: string,
   adminId: string,
+  photoIndex?: number,
 ): Promise<void> {
   await Promise.resolve();
-  persistModerationState(applyDecision(getModerationState(), reportId, decision, note, adminId));
+  persistModerationState(applyDecision(getModerationState(), reportId, decision, note, adminId, photoIndex));
 }
 
 export async function beginReportReview(reportId: string, adminId: string): Promise<void> {

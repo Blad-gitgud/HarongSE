@@ -46,6 +46,7 @@ All people, listings, prices, ratings, conversations, and reports are fictional.
 2. Switch to **Admin → Ava**, open the **Review queue**, and review the report details.
 3. Add a moderation note and hide the listing. Check **Hidden listings** and the moderation log.
 4. Switch to the listing's owner to see the hidden notice, then return to Ava and restore the listing.
+5. On a listing report with photos, choose **Remove reported photo**, select the photo, and verify it is removed and logged. **[Doc]**
 
 ## Limitations
 

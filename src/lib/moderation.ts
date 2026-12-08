@@ -45,6 +45,7 @@ export function applyDecision(
   decision: ModerationDecision,
   note: string,
   adminId: string,
+  photoIndex?: number,
 ): ModerationState {
   if (!note.trim()) throw new Error("A moderation note is required.");
   const report = state.reports.find((item) => item.id === reportId);
@@ -53,7 +54,21 @@ export function applyDecision(
   const listing = listingId ? state.listings.find((item) => item.id === listingId) : undefined;
 
   if (decision === "remove_photo") {
-    throw new Error("There are no reported photos to remove.");
+    if (!report || !listing) throw new Error("The reported listing could not be found.");
+    if (!listing.photos?.length) throw new Error("There are no photos to remove.");
+    if (photoIndex === undefined || !Number.isInteger(photoIndex) || photoIndex < 0 || photoIndex >= listing.photos.length) {
+      throw new Error("Choose a photo to remove.");
+    }
+    return {
+      ...state,
+      listings: state.listings.map((item) => item.id === listing.id
+        ? { ...item, photos: item.photos?.filter((_, index) => index !== photoIndex) }
+        : item),
+      reports: state.reports.map((item) => item.id === reportId
+        ? { ...item, status: "resolved" }
+        : item),
+      log: [...state.log, createLog("remove_photo", "listing", listing.id, note.trim(), adminId, listing.id)],
+    };
   }
   if (decision === "hide_listing" || decision === "restore_listing") {
     if (!listing) throw new Error("The reported listing could not be found.");

@@ -4684,6 +4684,12 @@ h3 {
   height: 190px;
 }
 
+.moderation-photo-image {
+  width: 100%;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
 .moderation-facts {
   margin: 12px 0;
   border-top: 1px solid var(--line);
