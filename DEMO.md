@@ -15,6 +15,7 @@ All people, listings, prices, ratings, conversations, and reports are fictional.
 9. Open **Compare** from the sticky bar.
 10. Save a place with its heart button, open **Saved**, and switch Student accounts to see saved places are private to each user. **[Extra]**
 11. Open several places, then return to Browse to see the last five in **Recently viewed**; choose **Clear** to remove the strip. **[Extra]**
+12. On Compare, enable **Show differences only** or copy a link to share the selected places. **[Extra]**
 
 ## 2. Find a roommate
 

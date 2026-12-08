@@ -2309,6 +2309,34 @@ h3 {
   padding: 4px 2px 12px;
 }
 
+.comparison-differences-toggle {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 15px;
+  color: var(--green-800);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.comparison-differences-toggle input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--green-600);
+}
+
+.comparison-no-differences {
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--green-50);
+  color: var(--green-800);
+  font-size: 13px;
+}
+
 .comparison-grid {
   display: grid;
   min-width: max-content;
@@ -2319,7 +2347,7 @@ h3 {
 
 .comparison-label-column {
   display: grid;
-  grid-template-rows: 228px repeat(10, minmax(48px, auto));
+  grid-template-rows: 228px repeat(var(--comparison-row-count), minmax(48px, auto));
   align-items: center;
   padding-top: 1px;
 }
@@ -2994,7 +3022,7 @@ h3 {
   }
 
   .comparison-label-column {
-    grid-template-rows: 211px repeat(10, minmax(48px, auto));
+    grid-template-rows: 211px repeat(var(--comparison-row-count), minmax(48px, auto));
   }
 
   .comparison-column {
