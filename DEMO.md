@@ -8,7 +8,8 @@ All people, listings, prices, ratings, conversations, and reports are fictional.
 2. Open **Browse** and search for a street or listing name.
 3. Set filters and try the **Map** view. Select a pin to open directions or listing details.
 4. Open a listing, review the declared-details safety banner and recent ratings, then add places to compare.
-5. Open **Compare** from the sticky bar.
+5. Sort places by distance, price, rating, or latest update using **Sort by**. The selected order is saved in the page URL. **[Extra]**
+6. Open **Compare** from the sticky bar.
 
 ## 2. Find a roommate
 

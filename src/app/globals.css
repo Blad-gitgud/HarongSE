@@ -1679,8 +1679,18 @@ h3 {
   font-size: 17px;
 }
 
-.results-heading > span {
+.listing-sort-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--mid);
+  font-size: 11px;
+}
+
+.listing-sort-select {
+  min-height: 36px;
+  width: auto;
+  padding-block: 5px;
   font-size: 11px;
 }
 

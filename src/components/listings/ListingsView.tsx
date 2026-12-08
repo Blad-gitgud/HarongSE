@@ -10,31 +10,50 @@ import { ListingMap } from "@/components/listings/ListingMap";
 import { Button, EmptyState, Input, Modal, Skeleton } from "@/components/ui";
 import { getListings, type ListingFilters } from "@/lib/api";
 import { serializeListingFilters } from "@/lib/listing-filters";
+import { isListingSort, LISTING_SORT_OPTIONS, sortListings, type ListingSort } from "@/lib/sort";
 import type { Listing } from "@/types";
 
-export function ListingsView({ initialFilters }: { initialFilters: ListingFilters }) {
+export function ListingsView({
+  initialFilters,
+  initialSort,
+}: {
+  initialFilters: ListingFilters;
+  initialSort: ListingSort;
+}) {
   const router = useRouter();
   const [filters, setFilters] = useState(initialFilters);
+  const [sort, setSort] = useState(initialSort);
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchText, setSearchText] = useState(initialFilters.q ?? "");
   const [view, setView] = useState<"list" | "map">("list");
 
+  const replaceQuery = useCallback((nextFilters: ListingFilters, nextSort: ListingSort) => {
+    const params = new URLSearchParams(serializeListingFilters(nextFilters));
+    if (nextSort !== "closest") params.set("sort", nextSort);
+    const query = params.toString();
+    router.replace(query ? `/listings?${query}` : "/listings", { scroll: false });
+  }, [router]);
+
   const applyFilters = useCallback((updates: ListingFilters) => {
     setLoading(true);
     const next = { ...filters, ...updates };
     setFilters(next);
-    const query = serializeListingFilters(next);
-    router.replace(query ? `/listings?${query}` : "/listings", { scroll: false });
-  }, [filters, router]);
+    replaceQuery(next, sort);
+  }, [filters, replaceQuery, sort]);
 
   const clearFilters = useCallback(() => {
     setLoading(true);
     setFilters({});
     setSearchText("");
-    router.replace("/listings", { scroll: false });
-  }, [router]);
+    replaceQuery({}, sort);
+  }, [replaceQuery, sort]);
+
+  const changeSort = (nextSort: ListingSort) => {
+    setSort(nextSort);
+    replaceQuery(filters, nextSort);
+  };
 
   useEffect(() => {
     let active = true;
@@ -63,6 +82,7 @@ export function ListingsView({ initialFilters }: { initialFilters: ListingFilter
       Number(Boolean(filters.availableOnly)),
     [filters],
   );
+  const sortedListings = useMemo(() => sortListings(listings, sort), [listings, sort]);
 
   const filterPanel = (
     <FilterPanel
@@ -137,7 +157,21 @@ export function ListingsView({ initialFilters }: { initialFilters: ListingFilter
         <section className="listing-results" aria-live="polite">
           <div className="results-heading">
             <h2>{loading ? "Finding places…" : `${listings.length} places near NCF`}</h2>
-            <span>{view === "list" ? "Sorted by closest to NCF" : "Approximate locations near NCF"}</span>
+            <label className="listing-sort-label">
+              <span>Sort by</span>
+              <select
+                className="text-input listing-sort-select"
+                aria-label="Sort listings"
+                value={sort}
+                onChange={(event) => {
+                  if (isListingSort(event.target.value)) changeSort(event.target.value);
+                }}
+              >
+                {LISTING_SORT_OPTIONS.map((option) => (
+                  <option value={option.value} key={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
           </div>
           {loading ? (
             <div className="listing-grid">
@@ -149,12 +183,12 @@ export function ListingsView({ initialFilters }: { initialFilters: ListingFilter
                 </div>
               ))}
             </div>
-          ) : listings.length && view === "list" ? (
+          ) : sortedListings.length && view === "list" ? (
             <div className="listing-grid">
-              {listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+              {sortedListings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
             </div>
-          ) : listings.length ? (
-            <ListingMap listings={listings} />
+          ) : sortedListings.length ? (
+            <ListingMap listings={sortedListings} />
           ) : (
             <EmptyState
               title="No matching listings found"

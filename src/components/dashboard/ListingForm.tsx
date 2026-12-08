@@ -141,6 +141,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
       vacancy: draft.vacancy,
       rating: existingListing?.rating ?? 0,
       ratingCount: existingListing?.ratingCount ?? 0,
+      updatedAt: new Date().toISOString(),
       lat: position.lat,
       lng: position.lng,
       contact: draft.contact.trim(),

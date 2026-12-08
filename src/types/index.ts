@@ -43,6 +43,7 @@ export interface Listing {
   vacancy: Vacancy;
   rating: number;
   ratingCount: number;
+  updatedAt?: string;
   lat: number;
   lng: number;
   contact: string;
