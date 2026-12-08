@@ -24,6 +24,7 @@ export function ListingsView({
   const [filters, setFilters] = useState(initialFilters);
   const [sort, setSort] = useState(initialSort);
   const [listings, setListings] = useState<Listing[]>([]);
+  const [visibleCount, setVisibleCount] = useState(8);
   const [loading, setLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchText, setSearchText] = useState(initialFilters.q ?? "");
@@ -38,6 +39,7 @@ export function ListingsView({
 
   const applyFilters = useCallback((updates: ListingFilters) => {
     setLoading(true);
+    setVisibleCount(8);
     const next = { ...filters, ...updates };
     setFilters(next);
     replaceQuery(next, sort);
@@ -45,12 +47,14 @@ export function ListingsView({
 
   const clearFilters = useCallback(() => {
     setLoading(true);
+    setVisibleCount(8);
     setFilters({});
     setSearchText("");
     replaceQuery({}, sort);
   }, [replaceQuery, sort]);
 
   const changeSort = (nextSort: ListingSort) => {
+    setVisibleCount(8);
     setSort(nextSort);
     replaceQuery(filters, nextSort);
   };
@@ -83,6 +87,7 @@ export function ListingsView({
     [filters],
   );
   const sortedListings = useMemo(() => sortListings(listings, sort), [listings, sort]);
+  const visibleListings = sortedListings.slice(0, visibleCount);
 
   const filterPanel = (
     <FilterPanel
@@ -156,7 +161,7 @@ export function ListingsView({
         <aside className="desktop-filter card">{filterPanel}</aside>
         <section className="listing-results" aria-live="polite">
           <div className="results-heading">
-            <h2>{loading ? "Finding places…" : `${listings.length} places near NCF`}</h2>
+            <h2>{loading ? "Finding places…" : `Showing ${Math.min(visibleCount, sortedListings.length)} of ${sortedListings.length}`}</h2>
             <label className="listing-sort-label">
               <span>Sort by</span>
               <select
@@ -184,9 +189,20 @@ export function ListingsView({
               ))}
             </div>
           ) : sortedListings.length && view === "list" ? (
-            <div className="listing-grid">
-              {sortedListings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
-            </div>
+            <>
+              <div className="listing-grid">
+                {visibleListings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
+              </div>
+              {visibleListings.length < sortedListings.length && (
+                <Button
+                  className="load-more-button"
+                  variant="outline"
+                  onClick={() => setVisibleCount((current) => current + 8)}
+                >
+                  Load more
+                </Button>
+              )}
+            </>
           ) : sortedListings.length ? (
             <ListingMap listings={sortedListings} />
           ) : (

@@ -9,7 +9,8 @@ All people, listings, prices, ratings, conversations, and reports are fictional.
 3. Set filters and try the **Map** view. Select a pin to open directions or listing details.
 4. Open a listing, review the declared-details safety banner and recent ratings, then add places to compare.
 5. Sort places by distance, price, rating, or latest update using **Sort by**. The selected order is saved in the page URL. **[Extra]**
-6. Open **Compare** from the sticky bar.
+6. Browse results in groups of eight; select **Load more** for the next group. **[Extra]**
+7. Open **Compare** from the sticky bar.
 
 ## 2. Find a roommate
 

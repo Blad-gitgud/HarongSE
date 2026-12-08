@@ -1699,6 +1699,12 @@ h3 {
   gap: 14px;
 }
 
+.load-more-button {
+  display: flex;
+  min-height: 44px;
+  margin: 18px auto 0;
+}
+
 .listing-card {
   display: grid;
   min-width: 0;
