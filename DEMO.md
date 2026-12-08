@@ -10,7 +10,8 @@ All people, listings, prices, ratings, conversations, and reports are fictional.
 4. Open a listing, review the declared-details safety banner and recent ratings, then add places to compare.
 5. Sort places by distance, price, rating, or latest update using **Sort by**. The selected order is saved in the page URL. **[Extra]**
 6. Browse results in groups of eight; select **Load more** for the next group. **[Extra]**
-7. Open **Compare** from the sticky bar.
+7. Type part of a street or listing name, then use Up/Down, Enter, or Esc to navigate suggestions. **[Extra]**
+8. Open **Compare** from the sticky bar.
 
 ## 2. Find a roommate
 

@@ -1528,6 +1528,7 @@ h3 {
 }
 
 .listings-search {
+  position: relative;
   display: flex;
   min-width: 0;
   flex: 1;
@@ -1537,6 +1538,36 @@ h3 {
   border: 1px solid var(--line);
   border-radius: 11px;
   background: var(--surface);
+}
+
+.search-suggestions {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 5px);
+  right: 0;
+  left: 0;
+  display: grid;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--soft-shadow);
+  list-style: none;
+}
+
+.search-suggestions li {
+  padding: 9px 10px;
+  border-radius: 6px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.search-suggestions li:hover,
+.search-suggestions li[aria-selected="true"] {
+  background: var(--green-50);
+  color: var(--green-800);
 }
 
 .listings-search > svg {

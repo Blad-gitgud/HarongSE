@@ -28,6 +28,9 @@ export function ListingsView({
   const [loading, setLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchText, setSearchText] = useState(initialFilters.q ?? "");
+  const [searchOptions, setSearchOptions] = useState<string[]>([]);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const [view, setView] = useState<"list" | "map">("list");
 
   const replaceQuery = useCallback((nextFilters: ListingFilters, nextSort: ListingSort) => {
@@ -75,6 +78,18 @@ export function ListingsView({
     };
   }, [filters]);
 
+  useEffect(() => {
+    let active = true;
+    getListings({}).then((result) => {
+      if (active) {
+        setSearchOptions([...new Set(result.flatMap((listing) => [listing.name, listing.street]))]);
+      }
+    }).catch((error: unknown) => {
+      console.error("Unable to load listing search suggestions.", error);
+    });
+    return () => { active = false; };
+  }, []);
+
   const activeFilters = useMemo(
     () =>
       Number(Boolean(filters.street)) +
@@ -88,6 +103,15 @@ export function ListingsView({
   );
   const sortedListings = useMemo(() => sortListings(listings, sort), [listings, sort]);
   const visibleListings = sortedListings.slice(0, visibleCount);
+  const suggestions = searchText.trim()
+    ? searchOptions.filter((option) => option.toLocaleLowerCase().includes(searchText.trim().toLocaleLowerCase())).slice(0, 6)
+    : [];
+  const chooseSuggestion = (suggestion: string) => {
+    setSearchText(suggestion);
+    setSuggestionsOpen(false);
+    setActiveSuggestion(-1);
+    applyFilters({ q: suggestion });
+  };
 
   const filterPanel = (
     <FilterPanel
@@ -121,8 +145,52 @@ export function ListingsView({
             className="search-input"
             placeholder="Try “Peñafrancia”"
             value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={suggestionsOpen && suggestions.length > 0}
+            aria-controls="listing-search-suggestions"
+            aria-activedescendant={activeSuggestion >= 0 ? `listing-suggestion-${activeSuggestion}` : undefined}
+            onFocus={() => setSuggestionsOpen(true)}
+            onBlur={() => setSuggestionsOpen(false)}
+            onChange={(event) => {
+              setSearchText(event.target.value);
+              setSuggestionsOpen(true);
+              setActiveSuggestion(-1);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setSuggestionsOpen(false);
+                setActiveSuggestion(-1);
+              } else if (event.key === "ArrowDown" && suggestions.length) {
+                event.preventDefault();
+                setSuggestionsOpen(true);
+                setActiveSuggestion((current) => (current + 1) % suggestions.length);
+              } else if (event.key === "ArrowUp" && suggestions.length) {
+                event.preventDefault();
+                setSuggestionsOpen(true);
+                setActiveSuggestion((current) => (current <= 0 ? suggestions.length - 1 : current - 1));
+              } else if (event.key === "Enter" && suggestionsOpen && activeSuggestion >= 0) {
+                event.preventDefault();
+                chooseSuggestion(suggestions[activeSuggestion]);
+              }
+            }}
           />
+          {suggestionsOpen && suggestions.length > 0 && (
+            <ul id="listing-search-suggestions" className="search-suggestions" role="listbox" aria-label="Listing suggestions">
+              {suggestions.map((suggestion, index) => (
+                <li
+                  id={`listing-suggestion-${index}`}
+                  key={suggestion}
+                  role="option"
+                  aria-selected={index === activeSuggestion}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => chooseSuggestion(suggestion)}
+                >
+                  {suggestion}
+                </li>
+              ))}
+            </ul>
+          )}
           {searchText && (
             <button type="button" className="icon-button" aria-label="Clear search" onClick={() => {
               setSearchText("");
