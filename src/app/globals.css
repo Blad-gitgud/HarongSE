@@ -321,6 +321,11 @@ h3 {
   stroke-width: 4px;
 }
 
+.sim-map-pin-label,
+.sim-map-street-label {
+  pointer-events: none;
+}
+
 .sim-map-scale line {
   stroke: var(--green-950);
   stroke-width: 2;
