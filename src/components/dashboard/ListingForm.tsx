@@ -45,12 +45,19 @@ const EMPTY_DRAFT: ListingDraft = {
   photos: [],
 };
 
-export function ListingForm({ listingId }: { listingId?: string }) {
+export function ListingForm({
+  listingId,
+  duplicateListingId,
+}: {
+  listingId?: string;
+  duplicateListingId?: string;
+}) {
   const router = useRouter();
   const { role, user } = useAppState();
   const showToast = useToast();
   const [draft, setDraft] = useState<ListingDraft>(EMPTY_DRAFT);
   const [existingListing, setExistingListing] = useState<Listing | null>(null);
+  const [duplicateNotFound, setDuplicateNotFound] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<ListingErrors>({});
@@ -62,14 +69,17 @@ export function ListingForm({ listingId }: { listingId?: string }) {
     getOwnerListings(user.id)
       .then((listings) => {
         if (!active) return;
-        const found = listingId ? listings.find((listing) => listing.id === listingId) ?? null : null;
+        const sourceListingId = listingId ?? duplicateListingId;
+        const found = sourceListingId ? listings.find((listing) => listing.id === sourceListingId) ?? null : null;
         if (listingId && !found) {
           setExistingListing(null);
+        } else if (duplicateListingId && !found) {
+          setDuplicateNotFound(true);
         } else if (found) {
-          setExistingListing(found);
+          setExistingListing(listingId ? found : null);
           setPosition({ lat: found.lat, lng: found.lng });
           setDraft({
-            name: found.name,
+            name: duplicateListingId ? `${found.name} (copy)` : found.name,
             description: found.description,
             type: found.type,
             street: found.street,
@@ -91,7 +101,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
         }
       });
     return () => { active = false; };
-  }, [listingId, showToast, user.id]);
+  }, [duplicateListingId, listingId, showToast, user.id]);
 
   if (role !== "owner") {
     return <main className="content-container dashboard-page"><EmptyState title="Switch to Owner to manage listings." description="Use the demo bar to switch to an owner account." /></main>;
@@ -99,6 +109,9 @@ export function ListingForm({ listingId }: { listingId?: string }) {
   if (loading) return <main className="content-container dashboard-page"><Skeleton className="dashboard-form-skeleton card" /></main>;
   if (listingId && !existingListing) {
     return <main className="content-container dashboard-page"><EmptyState title="Listing not found" description="You can only edit a listing owned by this demo account." action={<Link className="button button-outline" href="/dashboard">Back to my listings</Link>} /></main>;
+  }
+  if (duplicateNotFound) {
+    return <main className="content-container dashboard-page"><EmptyState title="Listing not found" description="You can only duplicate a listing owned by this demo account." action={<Link className="button button-outline" href="/dashboard">Back to my listings</Link>} /></main>;
   }
 
   const update = <K extends ListingField>(field: K, value: ListingDraft[K]) => {
@@ -217,7 +230,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
     <main className="content-container dashboard-page listing-form-page">
       <Link href="/dashboard" className="back-link"><ArrowLeft size={16} /> My listings</Link>
       <div className="dashboard-heading">
-        <div><p className="eyebrow">Owner dashboard</p><h1>{existingListing ? "Edit listing" : "Create a listing"}</h1></div>
+        <div><p className="eyebrow">Owner dashboard</p><h1>{existingListing ? "Edit listing" : duplicateListingId ? "Duplicate listing" : "Create a listing"}</h1></div>
       </div>
       <Card className="listing-form-card">
         {Object.keys(errors).length > 0 && (

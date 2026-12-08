@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, MessageCircle, Pencil, Plus, Trash2 } from "lucide-react";
+import { Copy, Eye, EyeOff, MessageCircle, Pencil, Plus, Trash2 } from "lucide-react";
 import { useAppState } from "@/components/ui/AppState";
 import { Button, Card, Chip, EmptyState, Modal, PhotoPlaceholder, Skeleton, StarRating, VacancyChip, useToast } from "@/components/ui";
 import { getOwnerListings, removeListing, saveListing } from "@/lib/api";
@@ -128,6 +128,7 @@ export function OwnerDashboard() {
                 )}
                 <div className="owner-listing-actions">
                   <Link className="button button-outline" href={`/dashboard/listings/${listing.id}/edit`}><Pencil size={15} /> Edit</Link>
+                  <Link className="button button-outline" href={`/dashboard/listings/new?duplicate=${encodeURIComponent(listing.id)}`}><Copy size={15} /> Duplicate</Link>
                   <Button variant="outline" onClick={() => setVacancyListing(listing)}>Update vacancy</Button>
                   {isListingStale(listing.updatedAt) && <Button variant="outline" disabled={saving} onClick={() => void confirmStillAvailable(listing)}>Confirm still available</Button>}
                   <Button variant="ghost" className="danger-text" onClick={() => setRemoveTarget(listing)}><Trash2 size={15} /> Remove</Button>
