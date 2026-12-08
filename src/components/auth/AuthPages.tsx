@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Card, Checkbox, Input, useToast } from "@/components/ui";
@@ -24,6 +24,16 @@ import { getPasswordStrength } from "@/lib/password";
 
 function lockoutStorageKey(email: string): string {
   return `harong:v1:login-lockout:${encodeURIComponent(email.trim().toLocaleLowerCase())}`;
+}
+
+function subscribeToLocation(callback: () => void): () => void {
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+
+function getSessionNotice(): boolean {
+  return typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("notice") === "session-timeout";
 }
 
 function PasswordRules({ password }: { password: string }) {
@@ -55,6 +65,7 @@ export function LoginPage() {
   const [error, setError] = useState("");
   const [lockout, setLockout] = useState<LockoutState>(EMPTY_LOCKOUT_STATE);
   const [now, setNow] = useState(() => Date.now());
+  const sessionNotice = useSyncExternalStore(subscribeToLocation, getSessionNotice, () => false);
   const normalizedEmail = email.trim().toLocaleLowerCase();
 
   useEffect(() => {
@@ -118,6 +129,7 @@ export function LoginPage() {
         <p className="eyebrow">Demo access only</p>
         <h1>Log in to HARONG</h1>
         <p className="page-intro">No real account or password is used. Sample data stays in this browser.</p>
+        {sessionNotice && <p className="field-error" role="status">Your session expired after inactivity. Please log in again.</p>}
         <form className="auth-form" onSubmit={submit}>
           <Input id="login-email" label="Email" type="email" autoComplete="email" value={email} onChange={(event) => {
             const nextEmail = event.target.value;
