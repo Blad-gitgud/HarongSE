@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { AppStateProvider } from "@/components/ui/AppState";
 import { ToastProvider } from "@/components/ui";
@@ -18,6 +18,11 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "HARONG | Student housing near NCF",
   description: "A frontend-only sample demo for finding student housing and future roommates around Naga City.",
+  manifest: "/manifest.webmanifest",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#17492f",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

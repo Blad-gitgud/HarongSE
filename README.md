@@ -2,6 +2,8 @@
 
 HARONG is a frontend-only class-demo MVP for NCF student housing and roommate discovery around Naga City. Names, prices, ratings, contacts, reviews, and conversations are fictional sample data. There is no backend, database, or real authentication. Demo state is stored in versioned `localStorage` keys in the current browser.
 
+HARONG is an installable web app that stands in for the native Android app in this demo. It is not a native Android app.
+
 ## Getting started
 
 ```bash

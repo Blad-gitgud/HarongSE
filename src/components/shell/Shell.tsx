@@ -12,6 +12,12 @@ import { getSessionTimeoutStatus, SESSION_TIMEOUT_SECONDS } from "@/lib/session"
 
 export function Shell({ children }: { children: ReactNode }) {
   const { user } = useAppState();
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
+      console.error("Unable to register the HARONG service worker.", error);
+    });
+  }, []);
   if (user.suspended) {
     return (
       <>
