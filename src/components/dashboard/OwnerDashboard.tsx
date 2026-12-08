@@ -6,6 +6,7 @@ import { Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { useAppState } from "@/components/ui/AppState";
 import { Button, Card, Chip, EmptyState, Modal, PhotoPlaceholder, Skeleton, StarRating, VacancyChip, useToast } from "@/components/ui";
 import { getOwnerListings, removeListing, saveListing } from "@/lib/api";
+import { isListingStale } from "@/lib/listing-freshness";
 import type { Listing, Vacancy } from "@/types";
 
 export function OwnerDashboard() {
@@ -49,6 +50,8 @@ export function OwnerDashboard() {
   }
   if (loading) return <main className="content-container dashboard-page"><Skeleton className="dashboard-skeleton card" /></main>;
 
+  const staleListings = listings.filter((listing) => isListingStale(listing.updatedAt));
+
   const updateVacancy = async (vacancy: Vacancy) => {
     if (!vacancyListing) return;
     setSaving(true);
@@ -59,6 +62,19 @@ export function OwnerDashboard() {
       showToast(result.flags.length ? "Listing updated and flagged for review by simple rules." : "Vacancy updated.");
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Unable to update vacancy.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmStillAvailable = async (listing: Listing) => {
+    setSaving(true);
+    try {
+      await saveListing({ ...listing, vacancy: "Available" }, user);
+      await refresh();
+      showToast("Availability confirmed.");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Unable to confirm availability.");
     } finally {
       setSaving(false);
     }
@@ -85,6 +101,12 @@ export function OwnerDashboard() {
         <div><p className="eyebrow">Owner dashboard</p><h1>My listings</h1><p className="page-intro">Manage the sample housing places attached to this demo owner.</p></div>
         <Link href="/dashboard/listings/new" className="button button-primary"><Plus size={17} /> Add a listing</Link>
       </div>
+      {staleListings.length > 0 && (
+        <div className="needs-update-banner" role="status">
+          <strong>{staleListings.length} {staleListings.length === 1 ? "listing needs" : "listings need"} your attention.</strong>
+          <span>Confirm availability or update the details.</span>
+        </div>
+      )}
       {listings.length ? (
         <div className="owner-listing-grid">
           {listings.map((listing) => (
@@ -98,6 +120,7 @@ export function OwnerDashboard() {
                   </Chip>
                 </div>
                 <div className="owner-listing-meta"><VacancyChip vacancy={listing.vacancy} /><StarRating rating={listing.rating} count={listing.ratingCount} /></div>
+                {isListingStale(listing.updatedAt) && <Chip className="needs-update-chip">Needs update</Chip>}
                 {listing.hidden && (
                   <div className="hidden-listing-banner">
                     Hidden by an administrator: {listing.name}. Reason: {listing.hiddenReason ?? "No reason provided."} Update the details to ask for a review.
@@ -106,6 +129,7 @@ export function OwnerDashboard() {
                 <div className="owner-listing-actions">
                   <Link className="button button-outline" href={`/dashboard/listings/${listing.id}/edit`}><Pencil size={15} /> Edit</Link>
                   <Button variant="outline" onClick={() => setVacancyListing(listing)}>Update vacancy</Button>
+                  {isListingStale(listing.updatedAt) && <Button variant="outline" disabled={saving} onClick={() => void confirmStillAvailable(listing)}>Confirm still available</Button>}
                   <Button variant="ghost" className="danger-text" onClick={() => setRemoveTarget(listing)}><Trash2 size={15} /> Remove</Button>
                 </div>
               </div>

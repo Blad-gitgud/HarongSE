@@ -3934,6 +3934,25 @@ h3 {
   margin-bottom: 12px;
 }
 
+.needs-update-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+  margin-bottom: 18px;
+  padding: 12px 15px;
+  border: 1px solid #e8c66c;
+  border-radius: 9px;
+  background: #fff8df;
+  color: #5c4812;
+  font-size: 13px;
+}
+
+.needs-update-chip {
+  background: #fff3d0;
+  color: #654d0c;
+}
+
 .hidden-listing-banner {
   margin-bottom: 12px;
   padding: 9px 11px;
