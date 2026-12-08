@@ -346,6 +346,63 @@ h3 {
   width: 100%;
 }
 
+.password-strength {
+  display: grid;
+  gap: 7px;
+  margin-top: -8px;
+  color: var(--mid);
+  font-size: 12px;
+}
+
+.password-strength-meter {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.password-strength-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #ad3b34;
+  transition: width 160ms ease, background-color 160ms ease;
+}
+
+.password-strength-fill.strength-1 {
+  width: 33.333%;
+  background: #c87b2a;
+}
+
+.password-strength-fill.strength-2 {
+  width: 66.667%;
+  background: #d3a51c;
+}
+
+.password-strength-fill.strength-3 {
+  width: 100%;
+  background: var(--green-600);
+}
+
+.password-strength p {
+  margin: 0;
+}
+
+.password-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.password-rules .rule-met {
+  color: var(--green-700);
+  font-weight: 700;
+}
+
 .auth-role-options {
   display: flex;
   flex-wrap: wrap;

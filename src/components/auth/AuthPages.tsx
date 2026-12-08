@@ -20,9 +20,30 @@ import {
   type LockoutState,
 } from "@/lib/lockout";
 import { loadFromStorage, saveToStorage } from "@/lib/storage";
+import { getPasswordStrength } from "@/lib/password";
 
 function lockoutStorageKey(email: string): string {
   return `harong:v1:login-lockout:${encodeURIComponent(email.trim().toLocaleLowerCase())}`;
+}
+
+function PasswordRules({ password }: { password: string }) {
+  const strength = getPasswordStrength(password);
+  const rules = [
+    { valid: strength.hasMinimumLength, text: "At least 8 characters" },
+    { valid: strength.hasLetter, text: "At least one letter" },
+    { valid: strength.hasNumber, text: "At least one number" },
+  ];
+  return (
+    <div className="password-strength" aria-live="polite">
+      <div className="password-strength-meter" role="meter" aria-label="Password strength" aria-valuemin={0} aria-valuemax={3} aria-valuenow={strength.score}>
+        <span className={`password-strength-fill strength-${strength.score}`} />
+      </div>
+      <p className="muted-copy">{password ? `Strength: ${strength.valid ? "strong" : strength.score ? "incomplete" : "weak"}` : "Password requirements"}</p>
+      <ul className="password-rules">
+        {rules.map((rule) => <li className={rule.valid ? "rule-met" : ""} key={rule.text}>{rule.valid ? "✓" : "○"} {rule.text}</li>)}
+      </ul>
+    </div>
+  );
 }
 
 export function LoginPage() {
@@ -141,6 +162,7 @@ export function RegisterPage() {
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const passwordStrength = getPasswordStrength(password);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -150,7 +172,7 @@ export function RegisterPage() {
     if (role === "student" && !normalizedEmail.endsWith(NCF_EMAIL_DOMAIN)) {
       return setError("Students need an NCF school email address.");
     }
-    if (password.length < 8) return setError("Use at least 8 characters for the demo password.");
+    if (!passwordStrength.valid) return setError("Meet all password requirements before continuing.");
     if (password !== confirmPassword) return setError("Passwords do not match.");
     if (!consent) return setError("Review and accept the privacy notice to continue.");
 
@@ -188,6 +210,7 @@ export function RegisterPage() {
           <Input id="register-email" label="Email" type="email" autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} />
           {role === "student" && <small className="muted-copy">Use your NCF address ending in {NCF_EMAIL_DOMAIN}</small>}
           <Input id="register-password" label="Password (demo only)" type="password" autoComplete="new-password" value={password} onChange={(event) => { setPassword(event.target.value); setError(""); }} />
+          <PasswordRules password={password} />
           <Input id="register-confirm-password" label="Confirm password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => { setConfirmPassword(event.target.value); setError(""); }} />
           <Checkbox id="register-consent" label="I have read and agree to the Privacy Notice." checked={consent} onChange={() => { setConsent(!consent); setError(""); }} />
           {error && <p className="field-error" role="alert">{error}</p>}
@@ -251,13 +274,35 @@ export function ConfirmAccountPage({ email }: { email: string }) {
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetComplete, setResetComplete] = useState(false);
+  const [error, setError] = useState("");
+  const resetPasswordStrength = getPasswordStrength(resetPassword);
   return (
     <main className="content-container auth-page">
       <Card className="auth-card">
         <p className="eyebrow">Password reset simulation</p>
-        <h1>{sent ? "Reset link sent" : "Forgot your password?"}</h1>
-        {sent ? (
-          <p>Demo only: no email is sent. If this were a real service, a reset link would go to {email}.</p>
+        <h1>{resetComplete ? "Demo password updated" : sent ? "Reset link sent" : "Forgot your password?"}</h1>
+        {resetComplete ? (
+          <p>Demo only: the password was checked but not stored. Your sample account password is unchanged.</p>
+        ) : sent ? (
+          <>
+            <p>Demo only: no email is sent. If this were a real service, a reset link would go to {email}.</p>
+            <form className="auth-form" onSubmit={(event) => {
+              event.preventDefault();
+              if (!resetPasswordStrength.valid) {
+                setError("Meet all password requirements before continuing.");
+                return;
+              }
+              setError("");
+              setResetComplete(true);
+            }}>
+              <Input id="reset-new-password" label="New password (demo only)" type="password" autoComplete="new-password" value={resetPassword} onChange={(event) => { setResetPassword(event.target.value); setError(""); }} />
+              <PasswordRules password={resetPassword} />
+              {error && <p className="field-error" role="alert">{error}</p>}
+              <Button type="submit">Save demo password</Button>
+            </form>
+          </>
         ) : (
           <form className="auth-form" onSubmit={(event) => { event.preventDefault(); setSent(true); }}>
             <Input id="reset-email" label="Email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
