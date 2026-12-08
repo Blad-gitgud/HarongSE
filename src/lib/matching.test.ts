@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MatchCandidate, PreferenceProfile } from "@/types";
-import { closeness, label, rankMatches } from "@/lib/matching";
+import { closeness, explainMatch, label, rankMatches } from "@/lib/matching";
 
 function profile(userId: string, values: number[]): PreferenceProfile {
   const [cleanliness, noise, privacy, lifestyle, belongings] = values;
@@ -73,5 +73,17 @@ describe("roommate matching", () => {
     expect(label(0.84)).toBe("Good");
     expect(label(0.7)).toBe("Good");
     expect(label(0.69)).toBe("Fair");
+  });
+
+  it("explains equal, one-step, and two-step habit differences", () => {
+    const mine = profile("me", [3, 3, 3, 3, 3]);
+    const theirs = profile("them", [3, 4, 5, 2, 1]);
+    expect(explainMatch(mine, theirs).map(({ status }) => status)).toEqual([
+      "Same",
+      "Close",
+      "Different",
+      "Close",
+      "Different",
+    ]);
   });
 });

@@ -8,11 +8,13 @@ import { useAppState } from "@/components/ui/AppState";
 import { Card, Chip, EmptyState, Skeleton } from "@/components/ui";
 import { getMatchCandidates } from "@/lib/api";
 import { HABIT_KEYS, habitDescriptor, rankMatches } from "@/lib/matching";
-import type { RankedMatch } from "@/types";
+import { WhyMatchPanel } from "@/components/roommates/WhyMatchPanel";
+import type { PreferenceProfile, RankedMatch } from "@/types";
 
 export function MatchResults() {
   const { role, user } = useAppState();
   const [matches, setMatches] = useState<RankedMatch[]>([]);
+  const [ownProfile, setOwnProfile] = useState<PreferenceProfile | null>(null);
   const [hasProfile, setHasProfile] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +27,7 @@ export function MatchResults() {
         const me = candidates.find((candidate) => candidate.profile.userId === user.id);
         if (me) {
           setHasProfile(true);
+          setOwnProfile(me.profile);
           setMatches(rankMatches(me, candidates));
         }
         setLoading(false);
@@ -64,6 +67,10 @@ export function MatchResults() {
       </main>
     );
   }
+  if (!ownProfile) {
+    return <main className="content-container roommate-page"><EmptyState title="Your match preferences are unavailable" description="Review your roommate preferences and try again." /></main>;
+  }
+  const myProfile = ownProfile;
 
   return (
     <main className="content-container roommate-page">
@@ -75,7 +82,7 @@ export function MatchResults() {
       <div className="match-notice">Potential matches only. Review each one and decide for yourself.</div>
       {matches.length ? (
         <div className="roommate-grid match-grid">
-          {matches.map((match) => <MatchCard key={match.candidate.listing.id} match={match} />)}
+          {matches.map((match) => <MatchCard key={match.candidate.listing.id} match={match} myProfile={myProfile} />)}
         </div>
       ) : (
         <EmptyState title="No potential matches yet" description="Try adjusting your living-habit preferences." />
@@ -84,7 +91,7 @@ export function MatchResults() {
   );
 }
 
-function MatchCard({ match }: { match: RankedMatch }) {
+function MatchCard({ match, myProfile }: { match: RankedMatch; myProfile: PreferenceProfile }) {
   const { candidate, label, sharedHabits } = match;
   const ownProfile = candidate.profile;
   const labels = HABIT_KEYS
@@ -102,9 +109,16 @@ function MatchCard({ match }: { match: RankedMatch }) {
       </div>
       <h3>{candidate.listing.headline}</h3>
       <p className="shares-line"><strong>Shares:</strong> {labels.length ? labels.join(", ") : "No close habit overlap"}</p>
+      <WhyMatchPanel
+        myProfile={myProfile}
+        theirProfile={candidate.profile}
+        theirName={candidate.user.name}
+        matchLabel={label}
+      />
       <Link className="roommate-card-link" href={`/roommates/${candidate.listing.id}`}>
         View roommate listing <ArrowRight size={15} />
       </Link>
     </Card>
   );
 }
+

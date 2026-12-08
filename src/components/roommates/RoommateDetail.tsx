@@ -8,16 +8,18 @@ import { Avatar } from "@/components/roommates/RoommateDirectory";
 import { ReportModal } from "@/components/listings/ReportModal";
 import { useAppState } from "@/components/ui/AppState";
 import { Button, Card, EmptyState, Skeleton, useToast } from "@/components/ui";
-import { getListing, getMatchCandidates, getRoommateListing } from "@/lib/api";
+import { getListing, getMatchCandidates, getPreferenceProfile, getRoommateListing } from "@/lib/api";
 import { copyCurrentPageLink } from "@/lib/share";
-import { HABIT_OPTIONS } from "@/lib/matching";
-import type { Listing, MatchCandidate, RoommateListing } from "@/types";
+import { closeness, HABIT_OPTIONS, label } from "@/lib/matching";
+import { WhyMatchPanel } from "@/components/roommates/WhyMatchPanel";
+import type { Listing, MatchCandidate, PreferenceProfile, RoommateListing } from "@/types";
 
 export function RoommateDetail() {
   const { id } = useParams<{ id: string }>();
   const { role, user } = useAppState();
   const showToast = useToast();
   const [candidate, setCandidate] = useState<MatchCandidate | null>(null);
+  const [ownProfile, setOwnProfile] = useState<PreferenceProfile | null>(null);
   const [roommate, setRoommate] = useState<RoommateListing | null>(null);
   const [linkedListing, setLinkedListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,14 +27,15 @@ export function RoommateDetail() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getRoommateListing(id), getMatchCandidates()])
-      .then(async ([listing, candidates]) => {
+    Promise.all([getRoommateListing(id), getMatchCandidates(), getPreferenceProfile(user.id)])
+      .then(async ([listing, candidates, profile]) => {
         if (!active) return;
         const matched = listing ? candidates.find((item) => item.listing.id === listing.id) ?? null : null;
         const linked = listing?.linkedListingId ? await getListing(listing.linkedListingId) : null;
         if (active) {
           setRoommate(listing);
           setCandidate(matched);
+          setOwnProfile(profile);
           setLinkedListing(linked);
           setLoading(false);
         }
@@ -44,7 +47,7 @@ export function RoommateDetail() {
         }
       });
     return () => { active = false; };
-  }, [id, showToast]);
+  }, [id, showToast, user.id]);
 
   if (role !== "student") {
     return (
@@ -54,7 +57,7 @@ export function RoommateDetail() {
     );
   }
   if (loading) return <main className="content-container roommate-page"><Skeleton className="roommate-detail-skeleton card" /></main>;
-  if (!roommate || !candidate) {
+  if (!roommate || !candidate || !ownProfile) {
     return <main className="content-container roommate-page"><EmptyState title="Roommate listing not found" action={<Link className="button button-outline" href="/roommates">Back to roommates</Link>} /></main>;
   }
 
@@ -96,6 +99,12 @@ export function RoommateDetail() {
                 </div>
               ))}
             </dl>
+            <WhyMatchPanel
+              myProfile={ownProfile}
+              theirProfile={candidate.profile}
+              theirName={candidate.user.name}
+              matchLabel={label(closeness(ownProfile, candidate.profile))}
+            />
           </section>
           <aside className="roommate-contact-card">
             <h2>Looking for</h2>

@@ -15,6 +15,15 @@ export const HABIT_KEYS = [
 ] as const;
 
 export type HabitKey = (typeof HABIT_KEYS)[number];
+export type HabitMatchStatus = "Same" | "Close" | "Different";
+
+export interface MatchExplanation {
+  key: HabitKey;
+  title: string;
+  mine: HabitScore;
+  theirs: HabitScore;
+  status: HabitMatchStatus;
+}
 
 export const HABIT_OPTIONS: {
   key: HabitKey;
@@ -41,6 +50,22 @@ export function label(score: number): MatchLabel {
   if (score >= 0.85) return "Closest";
   if (score >= 0.7) return "Good";
   return "Fair";
+}
+
+export function explainMatch(
+  a: PreferenceProfile,
+  b: PreferenceProfile,
+): MatchExplanation[] {
+  return HABIT_OPTIONS.map(({ key, title }) => {
+    const difference = Math.abs(a[key] - b[key]);
+    return {
+      key,
+      title,
+      mine: a[key],
+      theirs: b[key],
+      status: difference === 0 ? "Same" : difference === 1 ? "Close" : "Different",
+    };
+  });
 }
 
 function budgetDifference(a: MatchCandidate, b: MatchCandidate): number {

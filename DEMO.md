@@ -18,6 +18,11 @@ All people, listings, prices, ratings, conversations, and reports are fictional.
 12. On Compare, enable **Show differences only** or copy a link to share the selected places. **[Extra]**
 13. Use **Copy link** on a housing or roommate detail page to share it. **[Extra]**
 
+## 5. Understand roommate matches
+
+1. As a Student, open **Roommates → My matches** and expand **Why this match** to compare your five living habits with theirs. Each difference is marked **Same**, **Close**, or **Different**, alongside the qualitative match label. **[Doc]**
+2. Open a roommate listing to find the same expandable explanation below the living-habits summary. **[Doc]**
+
 ## 2. Find a roommate
 
 1. As Charlie, open **Roommates → My preferences**.

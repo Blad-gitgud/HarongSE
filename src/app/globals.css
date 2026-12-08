@@ -3326,6 +3326,114 @@ h3 {
   color: #45554b;
 }
 
+.why-match {
+  margin-top: 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfdfb;
+}
+
+.why-match summary {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  color: var(--green-800);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 750;
+  list-style: none;
+}
+
+.why-match summary::-webkit-details-marker {
+  display: none;
+}
+
+.why-match summary::after {
+  color: var(--green-600);
+  content: "+";
+  font-size: 18px;
+}
+
+.why-match[open] summary::after {
+  content: "−";
+}
+
+.why-match-list {
+  padding: 0 11px 8px;
+}
+
+.why-match-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--mid);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.why-match-row {
+  padding: 9px 0;
+  border-bottom: 1px solid #e8eee9;
+}
+
+.why-match-row:last-child {
+  border-bottom: 0;
+}
+
+.why-match-row > strong {
+  color: var(--green-950);
+  font-size: 11px;
+}
+
+.why-match-values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.why-match-values > span {
+  display: grid;
+  color: var(--ink);
+  font-size: 10px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.why-match-values small {
+  margin-bottom: 2px;
+  color: var(--mid);
+  font-size: 9px;
+}
+
+.habit-match-status {
+  border: 0;
+  font-size: 9px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.status-same {
+  background: var(--green-100);
+  color: var(--green-800);
+}
+
+.status-close {
+  background: #f7f1d8;
+  color: #695313;
+}
+
+.status-different {
+  background: #eef1ef;
+  color: #45554b;
+}
+
 .shares-line {
   margin: 6px 0 0;
   color: var(--mid);
