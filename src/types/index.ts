@@ -44,6 +44,9 @@ export interface Listing {
   rating: number;
   ratingCount: number;
   updatedAt?: string;
+  photos?: string[];
+  views?: number;
+  inquiries?: number;
   lat: number;
   lng: number;
   contact: string;
@@ -88,6 +91,7 @@ export interface Review {
   rating: number;
   comment: string;
   createdAt: string;
+  hidden?: boolean;
 }
 
 export interface MatchCandidate {
@@ -128,11 +132,12 @@ export type ReportStatus = "open" | "under_review" | "resolved" | "dismissed";
 
 export interface Report {
   id: string;
-  targetType: "listing" | "roommate" | "message";
-  kind?: "message";
+  targetType: "listing" | "roommate" | "message" | "review";
+  kind?: "message" | "review";
   targetId: string;
   listingId?: string;
   messageId?: string;
+  reviewId?: string;
   quotedMessage?: string;
   reporterId?: string;
   source: "user" | "system";

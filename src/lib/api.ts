@@ -30,7 +30,9 @@ import type {
 import {
   DEMO_STORAGE_KEYS,
   loadFromStorage,
+  loadListingPhotos,
   notifyDemoStateChanged,
+  saveListingPhotos,
   saveToStorage,
 } from "@/lib/storage";
 import {
@@ -236,13 +238,15 @@ export function filterListings(listings: Listing[], filters: ListingFilters = {}
 
 export async function getListings(filters: ListingFilters = {}): Promise<Listing[]> {
   await Promise.resolve();
-  return filterListings(loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS), filters);
+  return filterListings(loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS), filters)
+    .map(withListingPhotos);
 }
 
 export async function getListing(id: string): Promise<Listing | null> {
   await Promise.resolve();
-  return loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS)
-    .find((listing) => listing.id === id && !listing.hidden) ?? null;
+  const listing = loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS)
+    .find((item) => item.id === id && !item.hidden);
+  return listing ? withListingPhotos(listing) : null;
 }
 
 export async function getReviews(listingId: string): Promise<Review[]> {
@@ -255,7 +259,13 @@ export async function getReviews(listingId: string): Promise<Review[]> {
 export async function getOwnerListings(ownerId: string): Promise<Listing[]> {
   await Promise.resolve();
   return loadCollection(DEMO_STORAGE_KEYS.listings, LISTINGS)
-    .filter((listing) => listing.ownerId === ownerId);
+    .filter((listing) => listing.ownerId === ownerId)
+    .map(withListingPhotos);
+}
+
+function withListingPhotos(listing: Listing): Listing {
+  const photos = loadListingPhotos(listing.id);
+  return photos.length ? { ...listing, photos } : listing;
 }
 
 export async function saveListing(
@@ -272,14 +282,22 @@ export async function saveListing(
   if (existing && existing.ownerId !== owner.id) {
     throw new Error("You can only edit your own listings.");
   }
+  const photos = listing.photos ?? loadListingPhotos(listing.id);
+  const photoSaveResult = saveListingPhotos(listing.id, photos);
+  if (photoSaveResult === "budget-exceeded") {
+    throw new Error("Photo storage is full in this demo. Remove a photo or use smaller images.");
+  }
+  if (photoSaveResult === "too-many") throw new Error("Choose up to 4 photos.");
+  if (photoSaveResult !== "saved") throw new Error("Photos could not be saved in this browser.");
+  const listingToPersist = { ...listing, photos: undefined, views: undefined, inquiries: undefined };
   const flags = evaluateListingFlags(
     listing,
     listings.filter((item) => item.id !== listing.id),
     USERS,
   );
   const nextListings = existing
-    ? listings.map((item) => item.id === listing.id ? listing : item)
-    : [...listings, listing];
+    ? listings.map((item) => item.id === listing.id ? listingToPersist : item)
+    : [...listings, listingToPersist];
   const reports = loadCollection<Report>(DEMO_STORAGE_KEYS.reports, []);
   const openFlag = reports.find(
     (report) =>
@@ -314,7 +332,7 @@ export async function saveListing(
   persistCollection(DEMO_STORAGE_KEYS.listings, nextListings);
   if (newFlags.length) persistCollection(DEMO_STORAGE_KEYS.reports, nextReports);
   notifyDemoStateChanged();
-  return { listing, flags };
+  return { listing: { ...listingToPersist, photos }, flags };
 }
 
 export async function removeListing(id: string, ownerId: string): Promise<void> {

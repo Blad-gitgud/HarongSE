@@ -8,6 +8,8 @@ import { ArrowLeft, ImagePlus } from "lucide-react";
 import { Button, Card, Checkbox, EmptyState, Input, Skeleton, useToast } from "@/components/ui";
 import { useAppState } from "@/components/ui/AppState";
 import { distanceInKm, getOwnerListings, saveListing } from "@/lib/api";
+import { canStoreListingPhotos } from "@/lib/storage";
+import { MAX_IMAGE_FILE_BYTES, MAX_LISTING_PHOTOS, processImageFile } from "@/lib/image";
 import { DECLARED_SAFETY, FACILITIES, LISTING_TYPES, ROOM_SHARING, STREETS, STREET_COORDINATES } from "@/lib/constants";
 import { LocationPicker } from "@/components/dashboard/LocationPicker";
 import type { DeclaredSafety, Facility, Listing, ListingType, RoomSharing, Street, Vacancy } from "@/types";
@@ -23,9 +25,11 @@ type ListingDraft = {
   safety: DeclaredSafety[];
   vacancy: Vacancy;
   contact: string;
+  photos: string[];
 };
 type ListingField = keyof ListingDraft;
 type ListingErrors = Partial<Record<ListingField, string>>;
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const EMPTY_DRAFT: ListingDraft = {
   name: "",
@@ -38,6 +42,7 @@ const EMPTY_DRAFT: ListingDraft = {
   safety: [],
   vacancy: "Available",
   contact: "",
+  photos: [],
 };
 
 export function ListingForm({ listingId }: { listingId?: string }) {
@@ -49,7 +54,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<ListingErrors>({});
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [processingPhotos, setProcessingPhotos] = useState(false);
   const [position, setPosition] = useState(STREET_COORDINATES[EMPTY_DRAFT.street]);
 
   useEffect(() => {
@@ -74,6 +79,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
             safety: found.safety,
             vacancy: found.vacancy,
             contact: found.contact,
+            photos: found.photos ?? [],
           });
         }
         setLoading(false);
@@ -87,10 +93,6 @@ export function ListingForm({ listingId }: { listingId?: string }) {
     return () => { active = false; };
   }, [listingId, showToast, user.id]);
 
-  useEffect(() => () => {
-    if (photoPreview) URL.revokeObjectURL(photoPreview);
-  }, [photoPreview]);
-
   if (role !== "owner") {
     return <main className="content-container dashboard-page"><EmptyState title="Switch to Owner to manage listings." description="Use the demo bar to switch to an owner account." /></main>;
   }
@@ -102,6 +104,54 @@ export function ListingForm({ listingId }: { listingId?: string }) {
   const update = <K extends ListingField>(field: K, value: ListingDraft[K]) => {
     setDraft((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
+  };
+  const handlePhotos = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const selected = Array.from(files);
+    if (draft.photos.length + selected.length > MAX_LISTING_PHOTOS) {
+      setErrors((current) => ({ ...current, photos: "Choose up to 4 photos." }));
+      return;
+    }
+    if (selected.some((file) => !PHOTO_TYPES.includes(file.type))) {
+      setErrors((current) => ({ ...current, photos: "Use JPG, PNG, or WebP photos." }));
+      return;
+    }
+    if (selected.some((file) => file.size > MAX_IMAGE_FILE_BYTES)) {
+      setErrors((current) => ({ ...current, photos: "Each photo must be 5 MB or smaller." }));
+      return;
+    }
+
+    setProcessingPhotos(true);
+    try {
+      const processed = await Promise.all(selected.map(processImageFile));
+      const next = [...draft.photos, ...processed];
+      if (!canStoreListingPhotos(existingListing?.id ?? "", next)) {
+        setErrors((current) => ({
+          ...current,
+          photos: "Photo storage is full in this demo. Remove a photo or use smaller images.",
+        }));
+        return;
+      }
+      update("photos", next);
+    } catch (error) {
+      setErrors((current) => ({
+        ...current,
+        photos: error instanceof Error ? error.message : "We couldn't process this photo. Try another image.",
+      }));
+    } finally {
+      setProcessingPhotos(false);
+    }
+  };
+  const removePhoto = (index: number) => update(
+    "photos",
+    draft.photos.filter((_, photoIndex) => photoIndex !== index),
+  );
+  const movePhoto = (index: number, offset: -1 | 1) => {
+    const nextIndex = index + offset;
+    if (nextIndex < 0 || nextIndex >= draft.photos.length) return;
+    const next = [...draft.photos];
+    [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
+    update("photos", next);
   };
   const toggleOption = <T extends Facility | DeclaredSafety | RoomSharing>(
     field: "facilities" | "safety" | "roomSharing",
@@ -145,6 +195,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
       lat: position.lat,
       lng: position.lng,
       contact: draft.contact.trim(),
+      photos: draft.photos,
       hidden: existingListing?.hidden,
       hiddenReason: existingListing?.hiddenReason,
     };
@@ -237,22 +288,45 @@ export function ListingForm({ listingId }: { listingId?: string }) {
             </select>
           </div>
           <div className="form-field">
-            <label className="field-label" htmlFor="listing-photo">Photos are optional</label>
-            <label className="photo-picker"> <ImagePlus size={18} /> Choose photo
-              <input id="listing-photo" className="visually-hidden" type="file" accept="image/*" onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                setPhotoPreview(URL.createObjectURL(file));
-              }} />
+            <label className="field-label" htmlFor="listing-photo">Photos (up to 4)</label>
+            <label className={`photo-picker ${processingPhotos ? "is-disabled" : ""}`}>
+              <ImagePlus size={18} /> {processingPhotos ? "Processing photos…" : "Choose photos"}
+              <input
+                id="listing-photo"
+                className="visually-hidden"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                disabled={processingPhotos || draft.photos.length >= MAX_LISTING_PHOTOS}
+                onChange={(event) => {
+                  void handlePhotos(event.target.files);
+                  event.target.value = "";
+                }}
+              />
             </label>
-            <small className="muted-copy">Preview only; photos are not saved.</small>
+            <small className="muted-copy">JPG, PNG, or WebP; up to 5 MB each. Location data in photos is removed before they are stored.</small>
+            {errors.photos && <span className="field-error" role="alert">{errors.photos}</span>}
+            {draft.photos.length > 0 && (
+              <div className="listing-photo-editor" aria-label="Listing photos. First photo is the cover.">
+                {draft.photos.map((photo, index) => (
+                  <div className="listing-photo-editor-item" key={`${index}-${photo.slice(0, 32)}`}>
+                    <Image src={photo} alt={`Photo ${index + 1} for ${draft.name || "listing"}`} width={160} height={120} unoptimized />
+                    <div className="listing-photo-editor-controls">
+                      <strong>{index === 0 ? "Cover" : `Photo ${index + 1}`}</strong>
+                      <Button type="button" variant="ghost" disabled={index === 0} aria-label={`Move photo ${index + 1} up`} onClick={() => movePhoto(index, -1)}>↑</Button>
+                      <Button type="button" variant="ghost" disabled={index === draft.photos.length - 1} aria-label={`Move photo ${index + 1} down`} onClick={() => movePhoto(index, 1)}>↓</Button>
+                      <Button type="button" variant="ghost" aria-label={`Remove photo ${index + 1}`} onClick={() => removePhoto(index)}>Remove</Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
           <div className="form-field form-span">
             <label className="field-label" htmlFor="listing-description">Description</label>
             <textarea id="listing-description" className="text-input textarea-input" rows={4} maxLength={600} value={draft.description} onChange={(event) => update("description", event.target.value)} />
           </div>
         </div>
-        {photoPreview && <Image className="listing-photo-preview" src={photoPreview} alt="Selected photo preview" width={1000} height={600} unoptimized />}
         <div className="form-field form-span">
           <label className="field-label">Pin the approximate location</label>
           <p className="muted-copy">Drag the pin or click the map to move it. This is an approximate demo location.</p>
@@ -261,7 +335,7 @@ export function ListingForm({ listingId }: { listingId?: string }) {
             {Math.round(distanceInKm(position.lat, position.lng) * 1000)} m from NCF.
           </div>
         </div>
-        <div className="form-actions"><Button disabled={saving} onClick={publish}>{saving ? "Publishing…" : "Publish listing"}</Button></div>
+        <div className="form-actions"><Button disabled={saving || processingPhotos} onClick={publish}>{processingPhotos ? "Processing photos…" : saving ? "Publishing…" : "Publish listing"}</Button></div>
       </Card>
     </main>
   );

@@ -35,8 +35,9 @@ All people, listings, prices, ratings, conversations, and reports are fictional.
 1. Switch to **Owner → Tim** and open **My listings**.
 2. Select **Create a listing**, complete the required details, choose a street, and move the map pin.
 3. Publish, edit the listing, and update its vacancy from the dashboard.
-4. Switch to **Student → Charlie** to see it in Browse.
-5. Return as Tim and remove the listing when finished. To demonstrate automatic review flags, include a phrase such as “pay first” in a listing name.
+4. Upload up to four JPG, PNG, or WebP photos, reorder them to choose the cover, and remove any photo before saving. Photos are resized and location data is removed before storage. **[Doc]**
+5. Switch to **Student → Charlie** to see it in Browse.
+6. Return as Tim and remove the listing when finished. To demonstrate automatic review flags, include a phrase such as “pay first” in a listing name.
 
 ## 4. Moderation
 

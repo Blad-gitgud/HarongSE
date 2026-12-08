@@ -1,6 +1,8 @@
 import type { UserRole } from "@/types";
+import { MAX_LISTING_PHOTOS, photosFitStorageBudget } from "@/lib/image";
 
 const STORAGE_VERSION = "v1";
+const LISTING_PHOTO_PREFIX = `harong:${STORAGE_VERSION}:listing-photos:`;
 export const DEMO_STORAGE_KEYS = {
   role: `harong:${STORAGE_VERSION}:role`,
   userId: `harong:${STORAGE_VERSION}:user-id`,
@@ -8,6 +10,8 @@ export const DEMO_STORAGE_KEYS = {
   savedListings: `harong:${STORAGE_VERSION}:saved-listings`,
   recentlyViewed: `harong:${STORAGE_VERSION}:recently-viewed`,
   listings: `harong:${STORAGE_VERSION}:listings`,
+  listingPhotos: LISTING_PHOTO_PREFIX,
+  listingInsights: `harong:${STORAGE_VERSION}:listing-insights`,
   roommateListings: `harong:${STORAGE_VERSION}:roommate-listings`,
   preferences: `harong:${STORAGE_VERSION}:preferences`,
   reviews: `harong:${STORAGE_VERSION}:reviews`,
@@ -25,6 +29,60 @@ let cachedSavedByUser = new Map<string, string[]>();
 let cachedRecentValue: string | null | undefined;
 let cachedRecentByUser = new Map<string, string[]>();
 const EMPTY_IDS: string[] = [];
+
+export type PhotoSaveResult = "saved" | "budget-exceeded" | "unavailable" | "too-many";
+
+function listingPhotoKey(listingId: string): string {
+  return `${LISTING_PHOTO_PREFIX}${encodeURIComponent(listingId)}`;
+}
+
+function readListingPhotoGroups(excludedKey?: string): string[][] {
+  if (typeof window === "undefined") return [];
+  const groups: string[][] = [];
+  for (let index = 0; index < window.localStorage.length; index += 1) {
+    const key = window.localStorage.key(index);
+    if (!key?.startsWith(LISTING_PHOTO_PREFIX) || key === excludedKey) continue;
+    try {
+      const value: unknown = JSON.parse(window.localStorage.getItem(key) ?? "null");
+      if (Array.isArray(value)) {
+        groups.push(value.filter((photo): photo is string => typeof photo === "string"));
+      }
+    } catch (error) {
+      console.error(`Unable to load photos for ${key}.`, error);
+    }
+  }
+  return groups;
+}
+
+export function loadListingPhotos(listingId: string): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(listingPhotoKey(listingId)) ?? "[]");
+    return Array.isArray(value) ? value.filter((photo): photo is string => typeof photo === "string").slice(0, MAX_LISTING_PHOTOS) : [];
+  } catch (error) {
+    console.error(`Unable to load photos for listing ${listingId}.`, error);
+    return [];
+  }
+}
+
+export function canStoreListingPhotos(listingId: string, photos: string[]): boolean {
+  if (photos.length > MAX_LISTING_PHOTOS) return false;
+  return photosFitStorageBudget([...readListingPhotoGroups(listingPhotoKey(listingId)), photos]);
+}
+
+export function saveListingPhotos(listingId: string, photos: string[]): PhotoSaveResult {
+  if (photos.length > MAX_LISTING_PHOTOS) return "too-many";
+  if (!canStoreListingPhotos(listingId, photos)) return "budget-exceeded";
+  try {
+    const key = listingPhotoKey(listingId);
+    if (photos.length) window.localStorage.setItem(key, JSON.stringify(photos));
+    else window.localStorage.removeItem(key);
+    return "saved";
+  } catch (error) {
+    console.error(`Unable to save photos for listing ${listingId}.`, error);
+    return "unavailable";
+  }
+}
 
 export function loadFromStorage<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -200,7 +258,13 @@ export function resetDemoData(): boolean {
   if (typeof window === "undefined") return false;
 
   try {
+    const photoKeys: string[] = [];
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+      if (key?.startsWith(LISTING_PHOTO_PREFIX)) photoKeys.push(key);
+    }
     Object.values(DEMO_STORAGE_KEYS).forEach((key) => window.localStorage.removeItem(key));
+    photoKeys.forEach((key) => window.localStorage.removeItem(key));
     cachedCompareValue = null;
     cachedCompareIds = [];
     cachedSavedValue = null;
