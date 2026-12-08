@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { MapPin } from "lucide-react";
+import { Heart, MapPin } from "lucide-react";
 import { useAppState } from "@/components/ui/AppState";
 import { Checkbox, Chip, PhotoPlaceholder, StarRating, VacancyChip } from "@/components/ui";
 import { distanceInKm } from "@/lib/api";
 import type { Listing } from "@/types";
 
 export function ListingCard({ listing }: { listing: Listing }) {
-  const { compareIds, toggleCompare } = useAppState();
+  const { compareIds, role, savedIds, toggleCompare, toggleSaved } = useAppState();
   const distance = Math.round(distanceInKm(listing.lat, listing.lng) * 1000);
   return (
     <article className="listing-card card">
@@ -33,13 +33,26 @@ export function ListingCard({ listing }: { listing: Listing }) {
             <p className="listing-price">₱{listing.price.toLocaleString()}<span> / month</span></p>
             <StarRating rating={listing.rating} count={listing.ratingCount} />
           </div>
-          <Checkbox
-            id={`compare-${listing.id}`}
-            label="Compare"
-            checked={compareIds.includes(listing.id)}
-            onChange={() => toggleCompare(listing.id)}
-            className="compare-checkbox"
-          />
+          <div className="listing-card-actions">
+            {role === "student" && (
+              <button
+                type="button"
+                className={`save-listing-button ${savedIds.includes(listing.id) ? "is-saved" : ""}`}
+                aria-label={savedIds.includes(listing.id) ? `Remove ${listing.name} from saved listings` : `Save ${listing.name}`}
+                aria-pressed={savedIds.includes(listing.id)}
+                onClick={() => toggleSaved(listing.id)}
+              >
+                <Heart size={16} aria-hidden="true" />
+              </button>
+            )}
+            <Checkbox
+              id={`compare-${listing.id}`}
+              label="Compare"
+              checked={compareIds.includes(listing.id)}
+              onChange={() => toggleCompare(listing.id)}
+              className="compare-checkbox"
+            />
+          </div>
         </div>
       </div>
     </article>

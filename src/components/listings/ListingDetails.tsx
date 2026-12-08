@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, MapPin, MessageCircle, Scale, Star } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Heart, MapPin, MessageCircle, Scale, Star } from "lucide-react";
 import { Banner, Button, Chip, Modal, PhotoPlaceholder, StarRating, VacancyChip, useToast } from "@/components/ui";
 import { useAppState } from "@/components/ui/AppState";
 import { ReportModal } from "@/components/listings/ReportModal";
@@ -19,7 +19,7 @@ export function ListingDetails({
 }) {
   const showToast = useToast();
   const router = useRouter();
-  const { user, role, toggleCompare, compareIds } = useAppState();
+  const { user, role, savedIds, toggleCompare, toggleSaved, compareIds } = useAppState();
   const [currentListing, setCurrentListing] = useState(listing);
   const [currentReviews, setCurrentReviews] = useState(reviews);
   const [ratingModal, setRatingModal] = useState(false);
@@ -116,6 +116,20 @@ export function ListingDetails({
           }}>
             <Star size={17} /> {ownReview ? "Update your rating" : "Rate this place"}
           </Button>
+          {role === "student" && (
+            <Button
+              variant="outline"
+              aria-pressed={savedIds.includes(currentListing.id)}
+              onClick={() => {
+                if (toggleSaved(currentListing.id)) {
+                  showToast(savedIds.includes(currentListing.id) ? "Removed from saved listings." : "Saved for later.");
+                }
+              }}
+            >
+              <Heart size={17} fill={savedIds.includes(currentListing.id) ? "currentColor" : "none"} />
+              {savedIds.includes(currentListing.id) ? "Saved listing" : "Save listing"}
+            </Button>
+          )}
           <Button disabled={role !== "student"} variant="outline" onClick={() => setReportModal(true)}>Report this listing</Button>
           <Button variant="ghost" onClick={() => {
             toggleCompare(currentListing.id);

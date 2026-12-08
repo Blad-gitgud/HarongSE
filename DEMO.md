@@ -13,6 +13,7 @@ All people, listings, prices, ratings, conversations, and reports are fictional.
 7. Type part of a street or listing name, then use Up/Down, Enter, or Esc to navigate suggestions. **[Extra]**
 8. Remove individual active-filter chips or choose **Clear all** above the results. **[Extra]**
 9. Open **Compare** from the sticky bar.
+10. Save a place with its heart button, open **Saved**, and switch Student accounts to see saved places are private to each user. **[Extra]**
 
 ## 2. Find a roommate
 

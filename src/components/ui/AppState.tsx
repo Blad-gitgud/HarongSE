@@ -12,11 +12,13 @@ import { getDemoUsers } from "@/lib/api";
 import {
   loadCompareIds,
   loadRole,
+  loadSavedListingIds,
   loadUserId,
   resetDemoData,
   saveCompareIds,
   saveRole,
   saveUserId,
+  toggleSavedListing,
 } from "@/lib/storage";
 import type { User, UserRole } from "@/types";
 import { useToast } from "@/components/ui";
@@ -25,9 +27,11 @@ interface AppStateValue {
   role: UserRole;
   user: User;
   compareIds: string[];
+  savedIds: string[];
   setRole: (role: UserRole) => void;
   setUser: (userId: string) => void;
   toggleCompare: (listingId: string) => void;
+  toggleSaved: (listingId: string) => boolean;
   removeCompare: (listingId: string) => void;
   resetDemo: () => void;
 }
@@ -72,6 +76,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const role = useSyncExternalStore<UserRole>(subscribe, loadRole, () => "student");
   const savedUserId = useSyncExternalStore<string>(subscribe, loadUserId, () => "charlie");
   const compareIds = useSyncExternalStore<string[]>(subscribe, loadCompareIds, () => EMPTY_COMPARE_IDS);
+  const getSavedIds = useCallback(() => loadSavedListingIds(savedUserId), [savedUserId]);
+  const savedIds = useSyncExternalStore(subscribe, getSavedIds, () => EMPTY_COMPARE_IDS);
   useSyncExternalStore(subscribe, getRevision, () => 0);
 
   const setRole = useCallback((nextRole: UserRole) => {
@@ -128,6 +134,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     notifyStorageChange();
   }, [showToast]);
 
+  const toggleSaved = useCallback((listingId: string) => {
+    if (loadRole() !== "student") {
+      showToast("Saved listings are available to student accounts.");
+      return false;
+    }
+    if (!toggleSavedListing(loadUserId(), listingId)) {
+      showToast("Could not save your listing selection.");
+      return false;
+    }
+    notifyStorageChange();
+    return true;
+  }, [showToast]);
+
   const resetDemo = useCallback(() => {
     if (!resetDemoData()) {
       showToast("Could not reset the demo data.");
@@ -143,8 +162,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     users.find((sampleUser) => sampleUser.id === DEFAULT_USER_BY_ROLE[role]) ??
     users[0];
   const value = useMemo(
-    () => ({ role, user, compareIds, setRole, setUser, toggleCompare, removeCompare, resetDemo }),
-    [role, user, compareIds, setRole, setUser, toggleCompare, removeCompare, resetDemo],
+    () => ({ role, user, compareIds, savedIds, setRole, setUser, toggleCompare, toggleSaved, removeCompare, resetDemo }),
+    [role, user, compareIds, savedIds, setRole, setUser, toggleCompare, toggleSaved, removeCompare, resetDemo],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

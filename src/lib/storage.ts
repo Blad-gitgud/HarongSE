@@ -5,6 +5,8 @@ export const DEMO_STORAGE_KEYS = {
   role: `harong:${STORAGE_VERSION}:role`,
   userId: `harong:${STORAGE_VERSION}:user-id`,
   compare: `harong:${STORAGE_VERSION}:compare`,
+  savedListings: `harong:${STORAGE_VERSION}:saved-listings`,
+  recentlyViewed: `harong:${STORAGE_VERSION}:recently-viewed`,
   listings: `harong:${STORAGE_VERSION}:listings`,
   roommateListings: `harong:${STORAGE_VERSION}:roommate-listings`,
   preferences: `harong:${STORAGE_VERSION}:preferences`,
@@ -18,6 +20,9 @@ export const DEMO_STORAGE_KEYS = {
 } as const;
 let cachedCompareValue: string | null | undefined;
 let cachedCompareIds: string[] = [];
+let cachedSavedValue: string | null | undefined;
+let cachedSavedByUser = new Map<string, string[]>();
+const EMPTY_IDS: string[] = [];
 
 export function loadFromStorage<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -76,6 +81,59 @@ export function loadCompareIds(): string[] {
   }
 }
 
+export function loadSavedListingIds(userId: string): string[] {
+  if (typeof window === "undefined") return EMPTY_IDS;
+
+  try {
+    const stored = window.localStorage.getItem(DEMO_STORAGE_KEYS.savedListings);
+    if (stored === cachedSavedValue) return cachedSavedByUser.get(userId) ?? EMPTY_IDS;
+    cachedSavedValue = stored;
+    const parsed: unknown = stored === null ? {} : JSON.parse(stored);
+    cachedSavedByUser = new Map();
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      for (const [id, value] of Object.entries(parsed)) {
+        cachedSavedByUser.set(
+          id,
+          Array.isArray(value) ? value.filter((listingId): listingId is string => typeof listingId === "string") : [],
+        );
+      }
+    }
+    return cachedSavedByUser.get(userId) ?? EMPTY_IDS;
+  } catch (error) {
+    console.error("Unable to load saved listings.", error);
+    return EMPTY_IDS;
+  }
+}
+
+export function saveSavedListingIds(userId: string, ids: string[]): boolean {
+  const parsed = loadFromStorage<unknown>(DEMO_STORAGE_KEYS.savedListings, {});
+  const savedByUser: Record<string, string[]> = {};
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+    for (const [id, value] of Object.entries(parsed)) {
+      savedByUser[id] = Array.isArray(value)
+        ? value.filter((listingId): listingId is string => typeof listingId === "string")
+        : [];
+    }
+  }
+  savedByUser[userId] = [...new Set(ids)];
+  if (!saveToStorage(DEMO_STORAGE_KEYS.savedListings, savedByUser)) return false;
+  cachedSavedValue = JSON.stringify(savedByUser);
+  cachedSavedByUser = new Map(
+    Object.entries(savedByUser).map(([id, listingIds]) => [id, listingIds]),
+  );
+  return true;
+}
+
+export function toggleSavedListing(userId: string, listingId: string): boolean {
+  const current = loadSavedListingIds(userId);
+  return saveSavedListingIds(
+    userId,
+    current.includes(listingId)
+      ? current.filter((id) => id !== listingId)
+      : [...current, listingId],
+  );
+}
+
 export function saveRole(role: UserRole): boolean {
   return saveToStorage(DEMO_STORAGE_KEYS.role, role);
 }
@@ -100,6 +158,8 @@ export function resetDemoData(): boolean {
     Object.values(DEMO_STORAGE_KEYS).forEach((key) => window.localStorage.removeItem(key));
     cachedCompareValue = null;
     cachedCompareIds = [];
+    cachedSavedValue = null;
+    cachedSavedByUser = new Map();
     return true;
   } catch (error) {
     console.error("Unable to reset demo data.", error);

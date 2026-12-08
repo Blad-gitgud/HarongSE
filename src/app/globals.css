@@ -805,6 +805,7 @@ h3 {
   display: inline-flex;
   height: 100%;
   align-items: center;
+  gap: 6px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -828,6 +829,20 @@ h3 {
   height: 2px;
   background: var(--green-600);
   content: "";
+}
+
+.nav-count-badge {
+  display: inline-grid;
+  min-width: 17px;
+  height: 17px;
+  place-items: center;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--green-100);
+  color: var(--green-800);
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1;
 }
 
 .nav-profile {
@@ -1852,6 +1867,39 @@ h3 {
   gap: 12px;
 }
 
+.listing-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.save-listing-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--green-700);
+  cursor: pointer;
+}
+
+.save-listing-button:hover,
+.save-listing-button.is-saved {
+  border-color: var(--green-200);
+  background: var(--green-50);
+  color: var(--green-700);
+}
+
+.save-listing-button.is-saved svg {
+  fill: currentColor;
+}
+
+.saved-page {
+  padding-block: 44px 120px;
+}
+
 .listing-price {
   margin: 0 0 3px;
   color: var(--green-800);
@@ -2501,6 +2549,7 @@ h3 {
   }
 
   .bottom-nav-item {
+    position: relative;
     display: flex;
     min-width: 62px;
     flex: 1;
@@ -2516,6 +2565,12 @@ h3 {
     cursor: pointer;
     font-size: 10px;
     font-weight: 600;
+  }
+
+  .bottom-nav-item .nav-count-badge {
+    position: absolute;
+    top: 0;
+    left: calc(50% + 8px);
   }
 
   .bottom-nav-item.active {

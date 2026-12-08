@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BedDouble, House, Mail, Shield, UserRound, Users } from "lucide-react";
+import { BedDouble, Heart, House, Mail, Shield, UserRound, Users } from "lucide-react";
 import { useAppState } from "@/components/ui/AppState";
 
 const STUDENT_ITEMS = [
   { label: "Browse", href: "/listings", icon: House },
+  { label: "Saved", href: "/saved", icon: Heart },
   { label: "Roommates", href: "/roommates", icon: Users },
   { label: "Messages", href: "/messages", icon: Mail },
   { label: "Profile", href: "/profile", icon: UserRound },
@@ -21,7 +22,7 @@ const ADMIN_ITEMS = [
 ];
 
 export function TopNav() {
-  const { role } = useAppState();
+  const { role, savedIds } = useAppState();
   const pathname = usePathname();
   const items = role === "student" ? STUDENT_ITEMS : role === "admin" ? ADMIN_ITEMS : OWNER_ITEMS;
 
@@ -37,6 +38,9 @@ export function TopNav() {
               className={`nav-link ${pathname.startsWith(item.href) ? "active" : ""}`}
             >
               {item.label}
+              {item.href === "/saved" && savedIds.length > 0 && (
+                <span className="nav-count-badge" aria-label={`${savedIds.length} saved listings`}>{savedIds.length}</span>
+              )}
             </Link>
           ))}
         </nav>
@@ -49,7 +53,7 @@ export function TopNav() {
 }
 
 export function BottomNav() {
-  const { role } = useAppState();
+  const { role, savedIds } = useAppState();
   const pathname = usePathname();
   const items = role === "student" ? STUDENT_ITEMS : role === "admin" ? ADMIN_ITEMS : OWNER_ITEMS;
 
@@ -62,6 +66,9 @@ export function BottomNav() {
           <>
             <Icon size={19} aria-hidden="true" />
             <span>{item.label}</span>
+            {item.href === "/saved" && savedIds.length > 0 && (
+              <span className="nav-count-badge" aria-label={`${savedIds.length} saved listings`}>{savedIds.length}</span>
+            )}
           </>
         );
         return (
