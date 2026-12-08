@@ -11,6 +11,19 @@ import {
   getDemoUserByEmail,
 } from "@/lib/api";
 import { NCF_EMAIL_DOMAIN } from "@/lib/constants";
+import {
+  EMPTY_LOCKOUT_STATE,
+  formatLockoutCountdown,
+  getLockoutStatus,
+  recordLockoutFailure,
+  resetLockoutOnSuccess,
+  type LockoutState,
+} from "@/lib/lockout";
+import { loadFromStorage, saveToStorage } from "@/lib/storage";
+
+function lockoutStorageKey(email: string): string {
+  return `harong:v1:login-lockout:${encodeURIComponent(email.trim().toLocaleLowerCase())}`;
+}
 
 export function LoginPage() {
   const router = useRouter();
@@ -19,6 +32,14 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [lockout, setLockout] = useState<LockoutState>(EMPTY_LOCKOUT_STATE);
+  const [now, setNow] = useState(() => Date.now());
+  const normalizedEmail = email.trim().toLocaleLowerCase();
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const loginAs = (role: "student" | "owner") => {
     setRole(role);
@@ -26,14 +47,40 @@ export function LoginPage() {
   };
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const currentLockout = normalizedEmail
+      ? loadFromStorage(lockoutStorageKey(normalizedEmail), lockout)
+      : lockout;
+    const status = getLockoutStatus(currentLockout, Date.now());
+    if (status.locked) {
+      setLockout(currentLockout);
+      setError(`Too many attempts. Try again in ${formatLockoutCountdown(status.remainingMs)}.`);
+      return;
+    }
     const user = getDemoUserByEmail(email);
-    if (!user || !password) {
-      setError("Enter a demo account email and password.");
+    if (!user || password.length < 8) {
+      const failed = recordLockoutFailure(currentLockout, Date.now());
+      setLockout(failed);
+      if (normalizedEmail && !saveToStorage(lockoutStorageKey(normalizedEmail), failed)) {
+        showToast("Could not save the demo login attempt.");
+      }
+      const failureStatus = getLockoutStatus(failed, Date.now());
+      setError(failureStatus.locked
+        ? `Too many attempts. Try again in ${formatLockoutCountdown(failureStatus.remainingMs)}.`
+        : "Demo login failed. Enter a sample account email and a password of at least 8 characters.");
+      return;
+    }
+    if (user.suspended) {
+      setError("This demo account is suspended and cannot log in.");
       return;
     }
     if (user.confirmed === false) {
       setError("Confirm this demo account first using the link on the check-inbox page.");
       return;
+    }
+    const cleared = resetLockoutOnSuccess();
+    setLockout(cleared);
+    if (!saveToStorage(lockoutStorageKey(normalizedEmail), cleared)) {
+      showToast("Could not clear the demo login attempts.");
     }
     try {
       setRole(user.role);
@@ -51,8 +98,20 @@ export function LoginPage() {
         <h1>Log in to HARONG</h1>
         <p className="page-intro">No real account or password is used. Sample data stays in this browser.</p>
         <form className="auth-form" onSubmit={submit}>
-          <Input id="login-email" label="Email" type="email" autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setError(""); }} />
+          <Input id="login-email" label="Email" type="email" autoComplete="email" value={email} onChange={(event) => {
+            const nextEmail = event.target.value;
+            const key = lockoutStorageKey(nextEmail);
+            setEmail(nextEmail);
+            setLockout(nextEmail.trim() ? loadFromStorage(key, EMPTY_LOCKOUT_STATE) : EMPTY_LOCKOUT_STATE);
+            setError("");
+          }} />
           <Input id="login-password" label="Password" type="password" autoComplete="current-password" value={password} onChange={(event) => { setPassword(event.target.value); setError(""); }} />
+          <p className="muted-copy">Demo hint: any password shorter than 8 characters fails.</p>
+          {getLockoutStatus(lockout, now).locked && (
+            <p className="field-error" role="status" aria-live="polite">
+              Too many attempts. Try again in {formatLockoutCountdown(getLockoutStatus(lockout, now).remainingMs)}.
+            </p>
+          )}
           {error && <p className="field-error" role="alert">{error}</p>}
           <Button type="submit">Log in</Button>
         </form>
